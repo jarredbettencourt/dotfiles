@@ -9,8 +9,8 @@ alias ga='git add'
 alias gp='git push'
 alias gpo='git push origin'
 alias gtd='git tag --delete'
-alias gtdr='git tag --delete origin'
-alias gr='git branch -r'
+alias gtdr='git push origin --delete'
+alias gbr='git branch -r'
 alias gplo='git pull origin'
 alias gb='git branch '
 alias gc='git commit'
@@ -27,6 +27,6 @@ for index ({1..9}) alias "$index"="cd +${index}"; unset index
 
 # Custom function
 resync() {
-  rsync -aP --compress --delete --exclude='.git' --backup ${1} ${2}
+  rsync -aP --compress --delete --exclude='.git' --backup "${1}" "${2}"
 }
 

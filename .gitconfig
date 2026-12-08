@@ -9,7 +9,7 @@
     excludesfile = ~/.gitignore_global
     # I'd probably include this if it wouldn't cause merge conflicts
     whitespace = fix       # Fixes whitespace errors on commit
-    fileMode = true       # Disables tracking of file mode changes
+    fileMode = true       # Track file mode changes
     pager = delta
 
 [init]
