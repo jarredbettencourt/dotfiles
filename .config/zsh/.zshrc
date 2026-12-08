@@ -4,9 +4,9 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
 fi
 
 ##### TMUX AUTO-START #####
-if [[ -z "$TMUX" ]]; then
-  exec tmux new-session -A -s "$USER"
-fi
+#if [[ -z "$TMUX" ]]; then
+#  exec tmux new-session -A -s "$USER"
+#fi
 
 ##### ZSH MODE #####
 bindkey -v  # vi keybindings
@@ -15,7 +15,11 @@ export KEYTIMEOUT=1
 ##### COMPLETION #####
 fpath=(/usr/share/zsh/vendor-completions $fpath)
 autoload -Uz compinit
-compinit
+if [[ -n "${ZDOTDIR:-$HOME}/.zcompdump"(#qN.mh+24) ]]; then
+  compinit
+else
+  compinit -C
+fi
 
 zstyle ':completion:*' menu select                     # interactive menu
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}' # case-insensitive
@@ -29,7 +33,6 @@ HISTFILE="$ZDOTDIR/.zsh_history"
 setopt appendhistory      # append instead of overwriting
 setopt sharehistory       # share across terminals
 setopt extendedhistory    # include timestamp
-setopt incappendhistory  # append each command immediately to the file
 setopt histignorealldups # remove all duplicates, not just consecutive
 
 
@@ -45,7 +48,6 @@ setopt PUSHD_SILENT         # Do not print the directory stack after pushd or po
 ##### PLUGINS #####
 # Only load the plugins you want
 source "$ZDOTDIR/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
-source "$ZDOTDIR/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
 source <(fzf --zsh)
 
 # Accept autosuggestion
@@ -53,9 +55,6 @@ bindkey -M viins '^F' autosuggest-accept
 
 ##### KEYBINDINGS #####
 bindkey '^H' backward-kill-word
-
-# Format: MM/DD/YY HH:MM:SS
-HIST_STAMPS="mm/dd/yy %T"
 
 # Source aliases
 source "$ZDOTDIR/.zsh_aliases"
@@ -96,3 +95,6 @@ cursor_mode
 autoload -Uz edit-command-line
 zle -N edit-command-line
 bindkey -M vicmd v edit-command-line
+
+# Must be sourced last
+source "$ZDOTDIR/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"

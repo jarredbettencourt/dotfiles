@@ -8,4 +8,13 @@ export EDITOR="nvim"
 export VISUAL="nvim"
 export LANG="en_US.UTF-8"
 export LC_ALL="$LANG"
-export PATH="$HOME/bin:$HOME/.local/bin:$PATH"
+[ -d "$HOME/bin" ] && PATH="$HOME/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
+
+##### 1Password SSH Agent (WSL2) #####
+export SSH_AUTH_SOCK="$HOME/.1password/agent.sock"
+if ! ss -a 2>/dev/null | grep -q "$SSH_AUTH_SOCK"; then
+    mkdir -p "$HOME/.1password" && chmod 700 "$HOME/.1password"
+    rm -f "$SSH_AUTH_SOCK"
+    (setsid socat UNIX-LISTEN:"$SSH_AUTH_SOCK",fork,mode=600 EXEC:"npiperelay.exe -ei -s //./pipe/openssh-ssh-agent",nofork >/dev/null 2>&1 &)
+fi
