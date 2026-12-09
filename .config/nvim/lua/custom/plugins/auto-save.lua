@@ -1,1 +1,5 @@
-return { 'pocco81/auto-save.nvim' }
+return {
+  'okuuva/auto-save.nvim',
+  event = { 'InsertLeave', 'TextChanged' },
+  opts = {},
+}

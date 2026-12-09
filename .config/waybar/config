@@ -52,11 +52,11 @@
         // Not connected to AC
         "format-discharging": "{icon}  {capacity}%",
         "format-icons": [
-            "", // Icon: battery-full
-            "", // Icon: battery-three-quarters
+            "", // Icon: battery-empty
+            "", // Icon: battery-quarter
             "", // Icon: battery-half
-            "", // Icon: battery-quarter
-            ""  // Icon: battery-empty
+            "", // Icon: battery-three-quarters
+            ""  // Icon: battery-full
         ],
         "tooltip": true
     },

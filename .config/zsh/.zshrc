@@ -8,18 +8,37 @@ fi
 #  exec tmux new-session -A -s "$USER"
 #fi
 
+##### PLATFORM SETUP #####
+export GPG_TTY=$TTY
+
+if [[ $OSTYPE == darwin* ]]; then
+  [[ -r "$ZDOTDIR/os/darwin.zsh" ]] && source "$ZDOTDIR/os/darwin.zsh"
+elif [[ -n ${WSL_INTEROP:-} || -r /proc/sys/fs/binfmt_misc/WSLInterop ]]; then
+  [[ -r "$ZDOTDIR/os/wsl.zsh" ]] && source "$ZDOTDIR/os/wsl.zsh"
+else
+  [[ -r "$ZDOTDIR/os/linux.zsh" ]] && source "$ZDOTDIR/os/linux.zsh"
+fi
+
 ##### ZSH MODE #####
 bindkey -v  # vi keybindings
+bindkey -M viins '^?' backward-delete-char
 export KEYTIMEOUT=1
 
 ##### COMPLETION #####
-fpath=(/usr/share/zsh/vendor-completions $fpath)
+for _comp_dir in /opt/homebrew/share/zsh/site-functions /usr/share/zsh/site-functions /usr/share/zsh/vendor-completions; do
+  [[ -d "$_comp_dir" ]] && (( ${fpath[(Ie)$_comp_dir]} == 0 )) && fpath=("$_comp_dir" $fpath)
+done
+unset _comp_dir
+
 autoload -Uz compinit
-if [[ -n "${ZDOTDIR:-$HOME}/.zcompdump"(#qN.mh+24) ]]; then
-  compinit
+_zcompdump="${ZDOTDIR:-$HOME}/.zcompdump"
+typeset -a _zcompdump_stale=( "$_zcompdump"(N.mh+24) )
+if [[ ! -f "$_zcompdump" ]] || (( $#_zcompdump_stale )); then
+  compinit -d "$_zcompdump"
 else
-  compinit -C
+  compinit -C -d "$_zcompdump"
 fi
+unset _zcompdump _zcompdump_stale
 
 zstyle ':completion:*' menu select                     # interactive menu
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}' # case-insensitive
@@ -47,8 +66,11 @@ setopt PUSHD_SILENT         # Do not print the directory stack after pushd or po
 
 ##### PLUGINS #####
 # Only load the plugins you want
-source "$ZDOTDIR/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
-source <(fzf --zsh)
+[[ -r "$ZDOTDIR/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh" ]] && \
+  source "$ZDOTDIR/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
+if command -v fzf >/dev/null 2>&1; then
+  source <(fzf --zsh) 2>/dev/null
+fi
 
 # Accept autosuggestion
 bindkey -M viins '^F' autosuggest-accept
@@ -57,10 +79,11 @@ bindkey -M viins '^F' autosuggest-accept
 bindkey '^H' backward-kill-word
 
 # Source aliases
-source "$ZDOTDIR/.zsh_aliases"
+[[ -r "$ZDOTDIR/.zsh_aliases" ]] && source "$ZDOTDIR/.zsh_aliases"
 
 ##### POWERLEVEL10K THEME #####
-source "$ZDOTDIR/plugins/powerlevel10k/powerlevel10k.zsh-theme"
+[[ -r "$ZDOTDIR/plugins/powerlevel10k/powerlevel10k.zsh-theme" ]] && \
+  source "$ZDOTDIR/plugins/powerlevel10k/powerlevel10k.zsh-theme"
 [[ -f "$ZDOTDIR/.p10k.zsh" ]] && source "$ZDOTDIR/.p10k.zsh"
 
 ##### Make VIM mode for zsh have beam/block for mode #####
@@ -96,5 +119,9 @@ autoload -Uz edit-command-line
 zle -N edit-command-line
 bindkey -M vicmd v edit-command-line
 
+# Machine-local untracked overrides (never commit)
+[[ -r "$ZDOTDIR/local.zsh" ]] && source "$ZDOTDIR/local.zsh"
+
 # Must be sourced last
-source "$ZDOTDIR/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+[[ -r "$ZDOTDIR/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]] && \
+  source "$ZDOTDIR/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"

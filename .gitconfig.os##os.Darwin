@@ -1,0 +1,13 @@
+# macOS (Apple Silicon) Git overrides — linked to ~/.gitconfig.os by `yadm alt`
+[credential]
+    helper = osxkeychain
+
+# Uncomment if using Homebrew GPG and it isn't first on PATH:
+# [gpg]
+#     program = /opt/homebrew/bin/gpg
+
+# Optional: switch to 1Password SSH commit signing on macOS:
+# [gpg]
+#     format = ssh
+# [gpg "ssh"]
+#     program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"

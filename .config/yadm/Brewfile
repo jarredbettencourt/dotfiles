@@ -1,0 +1,25 @@
+# macOS (Apple Silicon) Homebrew bundle
+# Usage: brew bundle --file=~/.config/yadm/Brewfile
+
+# Core CLI & dotfiles tooling
+brew "fastfetch"
+brew "fd"
+brew "fzf"
+brew "git"
+brew "git-delta"
+brew "gnupg"
+brew "htop"
+brew "jq"
+brew "lazygit"
+brew "neovim"
+brew "pinentry-mac"
+brew "ripgrep"
+brew "tmux"
+brew "yadm"
+brew "zsh"
+
+# Optional GUI apps & fonts
+cask "1password"
+cask "1password-cli"
+cask "font-jetbrains-mono-nerd-font"
+cask "kitty"

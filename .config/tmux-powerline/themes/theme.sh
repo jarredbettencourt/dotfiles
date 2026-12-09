@@ -121,23 +121,14 @@ fi
 
 # shellcheck disable=SC1143,SC2128
 if [ -z "$TMUX_POWERLINE_RIGHT_STATUS_SEGMENTS" ]; then
-  TMUX_POWERLINE_RIGHT_STATUS_SEGMENTS=(
-    #"earthquake 3 0"
-    # "pwd 89 211"
-    #"macos_notification_count 29 255"
-    #"mailcount 9 255"
-    "now_playing 234 37"
-    #"cpu 240 136"
-    #"load 237 167"
-    #"tmux_mem_cpu_load 234 136"
-    #"battery 137 127"
-    #"air ${TMUX_POWERLINE_SEG_AIR_COLOR} 255"
-    #"weather 37 255"
-    #"rainbarf 0 ${TMUX_POWERLINE_DEFAULT_FOREGROUND_COLOR}"
-    #"xkb_layout 125 117"
+  TMUX_POWERLINE_RIGHT_STATUS_SEGMENTS=()
+  # Skip media polling on headless WSL2 and remote SSH sessions
+  if [ -z "${WSL_INTEROP:-}" ] && [ -z "${SSH_CONNECTION:-}" ]; then
+    TMUX_POWERLINE_RIGHT_STATUS_SEGMENTS+=("now_playing 234 37")
+  fi
+  TMUX_POWERLINE_RIGHT_STATUS_SEGMENTS+=(
     "date_day 235 136"
     "date 235 136 ${TMUX_POWERLINE_SEPARATOR_LEFT_THIN}"
     "time 235 136 ${TMUX_POWERLINE_SEPARATOR_LEFT_THIN}"
-    #"utc_time 235 136 ${TMUX_POWERLINE_SEPARATOR_LEFT_THIN}"
   )
 fi

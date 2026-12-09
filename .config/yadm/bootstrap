@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Idempotent yadm bootstrap script for macOS (Apple Silicon), Linux, and WSL2.
+# Run manually with: yadm bootstrap
+set -euo pipefail
+
+OS="$(uname -s)"
+IS_WSL=0
+if [[ "$OS" == "Linux" ]] && { [[ -n "${WSL_INTEROP:-}" ]] || [[ -r /proc/sys/fs/binfmt_misc/WSLInterop ]]; }; then
+  IS_WSL=1
+fi
+
+echo "==> Bootstrapping dotfiles (OS=$OS, WSL=$IS_WSL)"
+
+# 1. Ensure strict permissions on sensitive directories
+mkdir -p -m 700 "$HOME/.ssh" "$HOME/.1password"
+chmod 700 "$HOME/.ssh" "$HOME/.1password"
+
+# 2. Initialize yadm submodules shallowly (keeps repo.git compact)
+if command -v yadm >/dev/null 2>&1; then
+  echo "==> Updating yadm submodules (shallow)"
+  yadm submodule update --init --recursive --depth 1
+
+  # Tag WSL class automatically so ##class.wsl alternates apply via `yadm alt`
+  if (( IS_WSL )); then
+    yadm config local.class wsl
+  fi
+  yadm alt
+fi
+
+# 3. Platform package bootstrap
+case "$OS" in
+  Darwin)
+    if [[ -x /opt/homebrew/bin/brew ]]; then
+      eval "$(/opt/homebrew/bin/brew shellenv)"
+    fi
+    if command -v brew >/dev/null 2>&1 && [[ -f "$HOME/.config/yadm/Brewfile" ]]; then
+      echo "==> Installing Homebrew packages from Brewfile"
+      brew bundle --file="$HOME/.config/yadm/Brewfile"
+    else
+      echo "WARN: Homebrew not found. Install from https://brew.sh then re-run 'yadm bootstrap'."
+    fi
+    ;;
+  Linux)
+    if command -v ansible-playbook >/dev/null 2>&1 && [[ -f "$HOME/bootstrap.yml" ]]; then
+      if [[ -t 0 ]]; then
+        echo "==> Running Ansible playbook ~/bootstrap.yml"
+        ansible-playbook "$HOME/bootstrap.yml" --ask-become-pass
+      else
+        echo "INFO: Non-interactive shell; run manually: ansible-playbook ~/bootstrap.yml --ask-become-pass"
+      fi
+    else
+      echo "INFO: ansible-playbook not installed; install Ansible and run: ansible-playbook ~/bootstrap.yml --ask-become-pass"
+    fi
+
+    # Enable systemd --user 1Password SSH relay on WSL2 when systemd is active
+    if (( IS_WSL )) && command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
+      if [[ -f "$HOME/.config/systemd/user/1password-ssh-agent.service" ]]; then
+        echo "==> Enabling 1password-ssh-agent.service (systemd --user)"
+        systemctl --user daemon-reload
+        systemctl --user enable --now 1password-ssh-agent.service
+      fi
+    fi
+    ;;
+esac
+
+echo "==> Done! Open nvim once for lazy.nvim plugins, and press Ctrl-a I in tmux for TPM plugins."

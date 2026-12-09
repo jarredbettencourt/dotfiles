@@ -1,0 +1,13 @@
+# Native Linux Git overrides — linked to ~/.gitconfig.os by `yadm alt`
+
+# Optional: if using HTTPS remotes with git-credential-manager on desktop Linux:
+# [credential]
+#     helper = manager
+#     useHttpPath = true
+#     credentialStore = secretservice
+
+# Optional: switch to 1Password SSH commit signing on Linux:
+# [gpg]
+#     format = ssh
+# [gpg "ssh"]
+#     program = /opt/1Password/op-ssh-sign

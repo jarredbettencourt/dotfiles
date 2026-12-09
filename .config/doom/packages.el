@@ -48,9 +48,6 @@
 ;; (unpin! pinned-package another-pinned-package)
 ;; ...Or *all* packages (NOT RECOMMENDED; will likely break things)
 ;; (unpin! t)
-;; Fetch from MELPA
-(package! smudge)
-
-;; Fetch from GitHub
+;; Fetch smudge from GitHub (removed duplicate MELPA declaration)
 (package! smudge
   :recipe (:host github :repo "danielfm/smudge"))

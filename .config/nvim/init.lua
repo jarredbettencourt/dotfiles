@@ -20,9 +20,23 @@ vim.g.maplocalleader = ' '
 vim.g.have_nerd_font = true
 
 -- [[ Setting options ]]
--- require 'options'
--- The below line is for compatibility with devices where i dont have neovim
-vim.cmd('source ~/.vimrc')
+-- Source ~/.vimrc so basic editing options stay shared with plain Vim on minimal servers
+vim.cmd 'source ~/.vimrc'
+
+-- Cross-platform clipboard: WSL2 -> Windows clipboard; SSH -> built-in OSC 52
+if vim.fn.has 'wsl' == 1 and vim.fn.executable 'clip.exe' == 1 and vim.fn.executable 'win32yank.exe' == 0 then
+  vim.g.clipboard = {
+    name = 'WslClipboard',
+    copy = { ['+'] = 'clip.exe', ['*'] = 'clip.exe' },
+    paste = {
+      ['+'] = 'powershell.exe -NoLogo -NoProfile -c [Console]::Out.Write($(Get-Clipboard -Raw).tostring().replace("`r", ""))',
+      ['*'] = 'powershell.exe -NoLogo -NoProfile -c [Console]::Out.Write($(Get-Clipboard -Raw).tostring().replace("`r", ""))',
+    },
+    cache_enabled = 0,
+  }
+elseif vim.env.SSH_TTY ~= nil and vim.fn.has 'nvim-0.10' == 1 then
+  vim.g.clipboard = 'osc52'
+end
 
 -- [[ Basic Keymaps ]]
 require 'keymaps'

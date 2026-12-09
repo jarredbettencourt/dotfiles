@@ -4,10 +4,8 @@ return {
     "nvim-lua/plenary.nvim",         -- required
     "sindrets/diffview.nvim",        -- optional - Diff integration
 
-    -- Only one of these is needed.
+    -- Single fuzzy picker (Telescope is configured in kickstart/plugins/telescope.lua)
     "nvim-telescope/telescope.nvim", -- optional
-    "ibhagwan/fzf-lua",              -- optional
-    "echasnovski/mini.pick",         -- optional
   },
   config = true
 }

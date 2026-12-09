@@ -1,8 +1,17 @@
 # Personal Aliases
-alias vim="nvim"
-alias view="nvim -R"
+if command -v nvim >/dev/null 2>&1; then
+  alias vim="nvim"
+  alias view="nvim -R"
+fi
 
-alias kittyupdate='curl -L https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin'
+if [[ $OSTYPE == darwin* ]]; then
+  alias ls='ls -G'
+else
+  alias ls='ls --color=auto'
+fi
+alias grep='grep --color=auto'
+
+# Removed unverified curl|sh kittyupdate alias; update Kitty via OS package manager (brew/dnf/apt)
 
 alias gs='git status'
 alias ga='git add'
@@ -12,10 +21,10 @@ alias gtd='git tag --delete'
 alias gtdr='git push origin --delete'
 alias gbr='git branch -r'
 alias gplo='git pull origin'
-alias gb='git branch '
+alias gb='git branch'
 alias gc='git commit'
 alias gd='git diff'
-alias gco='git checkout '
+alias gco='git checkout'
 alias gl='git log'
 alias gr='git remote'
 alias grs='git remote show'
@@ -27,6 +36,10 @@ for index ({1..9}) alias "$index"="cd +${index}"; unset index
 
 # Custom function
 resync() {
-  rsync -aP --compress --delete --exclude='.git' --backup "${1}" "${2}"
+  if (( $# != 2 )); then
+    print -u2 "Usage: resync <source> <destination>"
+    return 1
+  fi
+  rsync -aP --compress --delete --exclude='.git' --backup -- "${1}" "${2}"
 }
 
