@@ -11,7 +11,7 @@
     "test": "node --test status.test.ts"
   },
   "dependencies": {
-    "@opencode/plugin": "2.2.0"
+    "@opencode/plugin": "2.5.1"
   },
   "peerDependencies": {
     "@opentui/core": "0.7.0",
