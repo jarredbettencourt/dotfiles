@@ -6,9 +6,11 @@ from __future__ import annotations
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -88,6 +90,37 @@ def remaining_pct_color(pct: float) -> str:
     if pct < 40:
         return YELLOW
     return GREEN
+
+
+def format_reset_countdown(reset_val: Any) -> str:
+    """Format an ISO-8601 timestamp or Unix epoch seconds into a compact countdown."""
+    if reset_val is None or reset_val == "":
+        return ""
+    try:
+        if isinstance(reset_val, (int, float)):
+            reset_ts = float(reset_val)
+        else:
+            raw = str(reset_val).strip()
+            if raw.endswith("Z"):
+                raw = raw[:-1] + "+00:00"
+            dt = datetime.fromisoformat(raw)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            reset_ts = dt.timestamp()
+    except (ValueError, TypeError):
+        return ""
+
+    secs = int(reset_ts - time.time())
+    if secs <= 0:
+        return ""
+    mins = (secs + 59) // 60
+    hours, mins = divmod(mins, 60)
+    days, hours = divmod(hours, 24)
+    if days > 0:
+        return f"{days}d{hours}h"
+    if hours > 0:
+        return f"{hours}h{mins:02d}m"
+    return f"{mins}m"
 
 
 def git_info(cwd: str) -> tuple[str, str]:
@@ -225,7 +258,12 @@ def agy_usage_segments() -> list[str]:
             if not bucket or bucket.get("remaining_fraction") is None:
                 continue
             rem_pct = float(bucket["remaining_fraction"]) * 100.0
-            parts.append(style(f"{win_label}:{rem_pct:.0f}%", remaining_pct_color(rem_pct)))
+            part = style(f"{win_label}:{rem_pct:.0f}%", remaining_pct_color(rem_pct))
+            if rem_pct < 30:
+                countdown = format_reset_countdown(bucket.get("reset_time"))
+                if countdown:
+                    part += style(f"({countdown})", DIM)
+            parts.append(part)
         if parts:
             prefix = f"{style(short, DIM)} " if short else ""
             formatted_groups.append(prefix + " ".join(parts))
@@ -254,15 +292,20 @@ def build_usage_segments(data: dict[str, Any]) -> list[str]:
             ctx_str += style(f" ({' '.join(tok_parts)})", DIM)
         segments.append(ctx_str)
 
-    # Rate limits (Claude Code native stdin, or cached `agy usage --json` fallback)
+    # Rate limits (Claude Code native stdin normalized to remaining %, or cached `agy usage --json`)
     limits = data.get("rate_limits") or {}
     limit_parts: list[str] = []
     for key, label in (("five_hour", "5h"), ("seven_day", "1w")):
         bucket = limits.get(key) or {}
         pct = bucket.get("used_percentage")
         if pct is not None:
-            pct_val = float(pct)
-            limit_parts.append(style(f"{label}:{pct_val:.0f}%", used_pct_color(pct_val)))
+            rem_pct = max(0.0, 100.0 - float(pct))
+            part = style(f"{label}:{rem_pct:.0f}%", remaining_pct_color(rem_pct))
+            if rem_pct < 30:
+                countdown = format_reset_countdown(bucket.get("resets_at"))
+                if countdown:
+                    part += style(f"({countdown})", DIM)
+            limit_parts.append(part)
     if limit_parts:
         segments.append(" ".join(limit_parts))
     elif "agent_state" in data or "conversation_id" in data:
@@ -300,6 +343,11 @@ def build_usage_segments(data: dict[str, Any]) -> list[str]:
 def build_segments(data: dict[str, Any]) -> list[str]:
     """Build ordered statusline segments from normalized harness JSON."""
     segments: list[str] = []
+
+    if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_TTY"):
+        host = socket.gethostname().split(".")[0]
+        if host:
+            segments.append(style(f"@{host}", DIM))
 
     cwd = data.get("cwd") or (data.get("workspace") or {}).get("current_dir") or ""
     if cwd:
