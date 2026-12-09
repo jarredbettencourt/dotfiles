@@ -11,15 +11,15 @@
     "test": "node --test status.test.ts"
   },
   "dependencies": {
-    "@opencode/plugin": "2.2.0"
+    "@opencode/plugin": "2.5.1"
   },
   "peerDependencies": {
-    "@opentui/core": "0.7.0",
-    "@opentui/solid": "0.7.0",
-    "solid-js": ">=1.9.0"
+    "@opentui/core": "0.9.17",
+    "@opentui/solid": "0.9.17",
+    "solid-js": "^1.9.12"
   },
   "devDependencies": {
-    "@opencode/theme": "2.2.0",
+    "@opencode/theme": "2.5.1",
     "@types/node": "^24.10.1",
     "typescript": "^5.9.3"
   }
