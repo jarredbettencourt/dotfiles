@@ -25,6 +25,12 @@ if command -v yadm >/dev/null 2>&1; then
     yadm config local.class wsl
   fi
   yadm alt
+
+  # Seed Codex preferences without overwriting Desktop-managed machine state.
+  if [[ -f "$HOME/.codex/config.shared.toml" && ! -f "$HOME/.codex/config.toml" ]]; then
+    echo "==> Seeding Codex config from shared defaults"
+    cp "$HOME/.codex/config.shared.toml" "$HOME/.codex/config.toml"
+  fi
 fi
 
 # 3. Platform package bootstrap

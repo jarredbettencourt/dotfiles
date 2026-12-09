@@ -79,3 +79,5 @@ GEMINI.local.md
 CLAUDE.local.md
 .agents/local/
 .claude/settings.local.json
+/.gemini/antigravity-cli/settings.local.json
+/.omp/agent/config.local.yml

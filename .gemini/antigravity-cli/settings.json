@@ -3,8 +3,5 @@
   "statusLine": {
     "type": "command",
     "command": "~/.local/bin/agent-statusline"
-  },
-  "trustedWorkspaces": [
-    "/home/jarred"
-  ]
+  }
 }
