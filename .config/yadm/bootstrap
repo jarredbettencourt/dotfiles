@@ -60,6 +60,11 @@ case "$OS" in
         systemctl --user enable --now 1password-ssh-agent.service
       fi
     fi
+
+    if (( IS_WSL )) && [[ -f "$HOME/.config/yadm/windows-setup.ps1" ]]; then
+      echo "INFO: On a new Windows host, install 1Password, npiperelay, and JetBrainsMono Nerd Font via:"
+      echo "      powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"\$(wslpath -w \"\$HOME/.config/yadm/windows-setup.ps1\")\""
+    fi
     ;;
 esac
 
