@@ -1,3 +1,10 @@
+# Secrets & local environment files
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
 # Compiled source files
 *.class
 *.dll
@@ -6,15 +13,18 @@
 *.so
 *.pyc
 *.pyo
+*.pyd
 *.rbc
 *.rbw
 *.beam
 
-# Packages
+# Packages & archives
 *.apk
 *.dmg
 *.iso
 *.jar
+*.war
+*.ear
 *.tar.gz
 *.zip
 *.tgz
@@ -25,59 +35,47 @@
 *.log
 *.sql
 *.sqlite
+*.db
 
 # OS-generated files
 .DS_Store
 Thumbs.db
+ehthumbs.db
 Desktop.ini
+*.lnk
+*.crdownload
 
-# Backup files
+# Backup & lock files
 *~
 *.bak
 *.swp
 *.tmp
 *.orig
+.lock
 
 # IDEs and Editors
 .vscode/
 .idea/
+*.iml
 *.sublime-project
 *.sublime-workspace
 
 # Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
 
 # Node.js
 node_modules/
 npm-debug.log
 yarn-error.log
 
-# Java
-*.class
-*.jar
-*.war
-*.ear
-*.iml
-
 # Ruby
 *.gem
-.log
 tmp/
 .sass-cache/
 
-# macOS
-*.DS_Store
-
-# Windows
-*.db
-*.lnk
-Thumbs.db
-ehthumbs.db
-*.crdownload
-
-# Linux
-*~    
-.lock
+# Local-only AI agent files
+AGENTS.local.md
+GEMINI.local.md
+CLAUDE.local.md
+.agents/local/
+.claude/settings.local.json
