@@ -1,0 +1,10 @@
+{
+  "model": "Gemini 4 Hydrogen (Low)",
+  "statusLine": {
+    "type": "command",
+    "command": "~/.local/bin/agent-statusline"
+  },
+  "trustedWorkspaces": [
+    "/home/jarred"
+  ]
+}
