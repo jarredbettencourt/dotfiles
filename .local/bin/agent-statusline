@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared terminal statusline renderer for AI CLI harnesses (agy, Claude Code)."""
+"""Shared two-line statusline renderer for Claude Code and Antigravity CLI."""
 
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any
 
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
-
 RESET = "\x1b[0m"
 DIM = "\x1b[2m"
 BOLD = "\x1b[1m"
@@ -26,15 +25,8 @@ BLUE = "\x1b[34m"
 MAGENTA = "\x1b[35m"
 CYAN = "\x1b[36m"
 
-CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache"))
-AGY_USAGE_CACHE = CACHE_DIR / "agent-statusline-agy-usage.json"
-AGY_USAGE_LOCK = CACHE_DIR / "agent-statusline-agy-usage.lock"
-AGY_USAGE_TTL_SECONDS = 180
-AGY_LOCK_TTL_SECONDS = 30
-
 
 def style(text: str, *codes: str) -> str:
-    """Wrap text in ANSI escape codes when stdout is not explicitly plain."""
     if os.environ.get("NO_COLOR"):
         return text
     prefix = "".join(codes)
@@ -42,12 +34,10 @@ def style(text: str, *codes: str) -> str:
 
 
 def visible_len(text: str) -> int:
-    """Return printable length of text excluding ANSI escape sequences."""
     return len(ANSI_RE.sub("", text))
 
 
 def shorten_path(path_str: str) -> str:
-    """Shorten home prefix to ~ and keep at most the last two path segments."""
     if not path_str:
         return ""
     home = str(Path.home())
@@ -55,7 +45,7 @@ def shorten_path(path_str: str) -> str:
         return "~"
     if path_str.startswith(home + "/"):
         path_str = "~/" + path_str[len(home) + 1 :]
-    parts = [p for p in path_str.split("/") if p]
+    parts = [part for part in path_str.split("/") if part]
     if len(parts) <= 2:
         return path_str
     prefix = "~/" if path_str.startswith("~/") else ".../"
@@ -63,19 +53,17 @@ def shorten_path(path_str: str) -> str:
 
 
 def format_tokens(count: int | float | None) -> str:
-    """Format token counts compactly (e.g. 15200 -> 15.2k)."""
     if count is None:
         return ""
-    val = float(count)
-    if val >= 1_000_000:
-        return f"{val / 1_000_000:.1f}M"
-    if val >= 1_000:
-        return f"{val / 1_000:.1f}k"
-    return str(int(val))
+    value = float(count)
+    if value >= 1_000_000:
+        return f"{value / 1_000_000:.1f}M"
+    if value >= 1_000:
+        return f"{value / 1_000:.1f}k"
+    return str(int(value))
 
 
 def used_pct_color(pct: float) -> str:
-    """Choose green/yellow/red color based on used percentage."""
     if pct >= 85:
         return RED
     if pct >= 60:
@@ -84,7 +72,6 @@ def used_pct_color(pct: float) -> str:
 
 
 def remaining_pct_color(pct: float) -> str:
-    """Choose green/yellow/red color based on remaining quota percentage."""
     if pct < 15:
         return RED
     if pct < 40:
@@ -93,7 +80,6 @@ def remaining_pct_color(pct: float) -> str:
 
 
 def format_reset_countdown(reset_val: Any) -> str:
-    """Format an ISO-8601 timestamp or Unix epoch seconds into a compact countdown."""
     if reset_val is None or reset_val == "":
         return ""
     try:
@@ -103,28 +89,34 @@ def format_reset_countdown(reset_val: Any) -> str:
             raw = str(reset_val).strip()
             if raw.endswith("Z"):
                 raw = raw[:-1] + "+00:00"
-            dt = datetime.fromisoformat(raw)
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
-            reset_ts = dt.timestamp()
+            parsed = datetime.fromisoformat(raw)
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            reset_ts = parsed.timestamp()
     except (ValueError, TypeError):
         return ""
 
-    secs = int(reset_ts - time.time())
-    if secs <= 0:
+    seconds = int(reset_ts - time.time())
+    if seconds <= 0:
         return ""
-    mins = (secs + 59) // 60
-    hours, mins = divmod(mins, 60)
+    minutes = (seconds + 59) // 60
+    hours, minutes = divmod(minutes, 60)
     days, hours = divmod(hours, 24)
     if days > 0:
         return f"{days}d{hours}h"
     if hours > 0:
-        return f"{hours}h{mins:02d}m"
-    return f"{mins}m"
+        return f"{hours}h{minutes:02d}m"
+    return f"{minutes}m"
+
+
+def format_duration(milliseconds: int | float) -> str:
+    minutes = int(milliseconds / 60_000)
+    if minutes >= 60:
+        return f"{minutes // 60}h{minutes % 60}m"
+    return f"{minutes}m"
 
 
 def git_info(cwd: str) -> tuple[str, str]:
-    """Return (branch, dirty_flag) for cwd using a short-timeout git call."""
     if not cwd or not os.path.isdir(cwd):
         return ("", "")
     try:
@@ -137,7 +129,6 @@ def git_info(cwd: str) -> tuple[str, str]:
         )
         if branch_res.returncode != 0:
             return ("", "")
-        branch = branch_res.stdout.strip()
         status_res = subprocess.run(
             ["git", "-C", cwd, "status", "--porcelain", "--ignore-submodules", "-uno"],
             capture_output=True,
@@ -146,281 +137,209 @@ def git_info(cwd: str) -> tuple[str, str]:
             check=False,
         )
         dirty = "*" if status_res.returncode == 0 and status_res.stdout.strip() else ""
-        return (branch, dirty)
+        return (branch_res.stdout.strip(), dirty)
     except (OSError, subprocess.TimeoutExpired):
         return ("", "")
 
 
 def extract_vcs(data: dict[str, Any], cwd: str) -> str:
-    """Build VCS segment from payload fields or git fallback."""
     worktree = data.get("worktree") or {}
     branch = worktree.get("branch") or ""
     vcs = data.get("vcs")
     vcs_type = vcs.get("type") if isinstance(vcs, dict) else (vcs if isinstance(vcs, str) else "")
 
     dirty = ""
-    if not branch and cwd:
-        branch, dirty = git_info(cwd)
-    elif branch and cwd:
-        _, dirty = git_info(cwd)
-
+    if cwd:
+        fallback_branch, dirty = git_info(cwd)
+        branch = branch or fallback_branch
     if not branch and not vcs_type:
         return ""
     label = branch or vcs_type
     if dirty:
-        return style(f"{label}{dirty}", YELLOW)
+        return style(f"{label}*", YELLOW)
     return style(label, MAGENTA)
 
 
-def refresh_agy_usage_cache() -> int:
-    """Fetch `agy usage --json` and atomically write the local cache file."""
-    try:
-        CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        AGY_USAGE_LOCK.write_text(str(os.getpid()), encoding="utf-8")
-        res = subprocess.run(
-            ["agy", "usage", "--json"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-            check=False,
-        )
-        if res.returncode != 0 or not res.stdout.strip():
-            return 1
-        payload = json.loads(res.stdout)
-        if not isinstance(payload, dict):
-            return 1
-        tmp_path = AGY_USAGE_CACHE.with_suffix(".tmp")
-        tmp_path.write_text(json.dumps(payload), encoding="utf-8")
-        tmp_path.replace(AGY_USAGE_CACHE)
-        return 0
-    except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError):
-        return 1
-    finally:
-        try:
-            AGY_USAGE_LOCK.unlink(missing_ok=True)
-        except OSError:
-            pass
-
-
-def maybe_spawn_agy_usage_refresh() -> None:
-    """Trigger a non-blocking background refresh when the usage cache is stale."""
-    now = time.time()
-    try:
-        if AGY_USAGE_CACHE.exists():
-            age = now - AGY_USAGE_CACHE.stat().st_mtime
-            if age < AGY_USAGE_TTL_SECONDS:
-                return
-        if AGY_USAGE_LOCK.exists():
-            lock_age = now - AGY_USAGE_LOCK.stat().st_mtime
-            if lock_age < AGY_LOCK_TTL_SECONDS:
-                return
-        CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        AGY_USAGE_LOCK.write_text(str(os.getpid()), encoding="utf-8")
-        subprocess.Popen(
-            [sys.executable, __file__, "--refresh-agy-usage"],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
-    except OSError:
-        pass
-
-
-def agy_usage_segments() -> list[str]:
-    """Read cached `agy usage --json` data and format 5h / 1w remaining quotas."""
-    maybe_spawn_agy_usage_refresh()
-    if not AGY_USAGE_CACHE.exists():
-        return []
-    try:
-        cached = json.loads(AGY_USAGE_CACHE.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return []
-
-    groups = (((cached.get("command") or {}).get("data") or {}).get("groups")) or []
-    if not groups:
-        return []
-
-    group_labels = {
-        "Gemini Models": "Gem",
-        "Claude and GPT models": "3P",
-    }
-    formatted_groups: list[str] = []
-    for group in groups:
-        if not isinstance(group, dict):
+def quota_segments(data: dict[str, Any]) -> list[str]:
+    limits = data.get("rate_limits") or {}
+    parts: list[str] = []
+    for key, label in (("five_hour", "5h"), ("seven_day", "1w")):
+        bucket = limits.get(key) or {}
+        used_pct = bucket.get("used_percentage")
+        if used_pct is None:
             continue
-        name = group.get("name") or ""
-        short = group_labels.get(name, name.split()[0] if name else "")
-        buckets = {b.get("window"): b for b in (group.get("buckets") or []) if isinstance(b, dict)}
-        parts: list[str] = []
-        for win_key, win_label in (("5h", "5h"), ("weekly", "1w")):
-            bucket = buckets.get(win_key)
-            if not bucket or bucket.get("remaining_fraction") is None:
-                continue
-            rem_pct = float(bucket["remaining_fraction"]) * 100.0
-            part = style(f"{win_label}:{rem_pct:.0f}%", remaining_pct_color(rem_pct))
-            if rem_pct < 30:
-                countdown = format_reset_countdown(bucket.get("reset_time"))
-                if countdown:
-                    part += style(f"({countdown})", DIM)
-            parts.append(part)
-        if parts:
-            prefix = f"{style(short, DIM)} " if short else ""
-            formatted_groups.append(prefix + " ".join(parts))
+        remaining = max(0.0, 100.0 - float(used_pct))
+        part = style(f"{label}:{remaining:.0f}%", remaining_pct_color(remaining))
+        if remaining < 30:
+            countdown = format_reset_countdown(bucket.get("resets_at"))
+            if countdown:
+                part += style(f"({countdown})", DIM)
+        parts.append(part)
+    if parts:
+        return [" ".join(parts)]
 
-    return [style(" · ", DIM).join(formatted_groups)] if formatted_groups else []
+    quota = data.get("quota") or {}
+    for bucket_id in sorted(quota):
+        bucket = quota[bucket_id] or {}
+        if bucket.get("disabled") or bucket.get("remaining_fraction") is None:
+            continue
+        remaining = max(0.0, float(bucket["remaining_fraction"]) * 100.0)
+        normalized_id = bucket_id.lower().replace("_", "-")
+        if "week" in normalized_id or "7d" in normalized_id:
+            window = "1w"
+        elif "5h" in normalized_id or "5-hour" in normalized_id:
+            window = "5h"
+        else:
+            window = bucket_id
+        family = bucket_id.split("-", 1)[0] if window != bucket_id else ""
+        label = f"{family} {window}" if family else window
+        part = style(f"{label}:{remaining:.0f}%", remaining_pct_color(remaining))
+        if remaining < 30:
+            countdown = format_reset_countdown(bucket.get("reset_time"))
+            if countdown:
+                part += style(f"({countdown})", DIM)
+        parts.append(part)
+    return [" ".join(parts)] if parts else []
+
+
+def build_primary_segments(data: dict[str, Any]) -> list[str]:
+    segments: list[str] = []
+    if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_TTY"):
+        host = socket.gethostname().split(".")[0]
+        if host:
+            segments.append(style(f"@{host}", DIM))
+
+    session_name = data.get("session_name") or data.get("conversation_title") or ""
+    if session_name:
+        if len(session_name) > 40:
+            session_name = session_name[:39] + "…"
+        segments.append(style(session_name, BOLD))
+
+    cwd = data.get("cwd") or (data.get("workspace") or {}).get("current_dir") or ""
+    if cwd:
+        segments.append(style(shorten_path(cwd), BOLD, BLUE))
+    vcs_segment = extract_vcs(data, cwd)
+    if vcs_segment:
+        segments.append(vcs_segment)
+
+    pr = data.get("pr") or {}
+    if pr.get("number"):
+        pr_segment = f"PR #{pr['number']}"
+        if pr.get("review_state"):
+            pr_segment += style(f" {pr['review_state']}", DIM)
+        segments.append(pr_segment)
+
+    model_data = data.get("model") or {}
+    model = model_data.get("display_name")
+    if model:
+        segments.append(style(str(model), CYAN))
+    effort = (data.get("effort") or {}).get("level") or model_data.get("effort")
+    if effort:
+        segments.append(style(str(effort), DIM))
+    if data.get("fast_mode"):
+        segments.append(style("fast", CYAN))
+
+    agent_state = data.get("agent_state")
+    if agent_state and agent_state != "idle":
+        state_color = RED if agent_state == "error" else YELLOW
+        segments.append(style(str(agent_state), state_color))
+    cycle_mode = data.get("cycle_mode")
+    if cycle_mode:
+        segments.append(style(str(cycle_mode), CYAN))
+    vim_mode = (data.get("vim") or {}).get("mode")
+    if vim_mode:
+        segments.append(style(f"vim:{vim_mode}", MAGENTA))
+    if (data.get("sandbox") or {}).get("enabled"):
+        segments.append(style("sandbox", DIM))
+    if data.get("tool_confirmation_pending"):
+        segments.append(style("!confirm", BOLD, RED))
+
+    subagents = data.get("subagents") or []
+    running = sum(1 for agent in subagents if isinstance(agent, dict) and agent.get("status") == "running")
+    if running:
+        segments.append(style(f"sub:{running}", CYAN))
+    for key, label, color in (
+        ("task_count", "tasks", CYAN),
+        ("pending_input_count", "queued", YELLOW),
+        ("artifact_count", "art", DIM),
+    ):
+        if data.get(key):
+            segments.append(style(f"{label}:{data[key]}", color))
+    return segments
 
 
 def build_usage_segments(data: dict[str, Any]) -> list[str]:
-    """Build context, token, rate-limit, cost, and diff usage segments."""
     segments: list[str] = []
-
-    # Context window (Claude Code or future agy support)
-    ctx = data.get("context_window") or {}
-    used_pct = ctx.get("used_percentage")
+    context = data.get("context_window") or {}
+    used_pct = context.get("used_percentage")
     if used_pct is not None:
-        pct_val = float(used_pct)
-        ctx_str = style(f"ctx:{pct_val:.0f}%", used_pct_color(pct_val))
-        total_in = ctx.get("total_input_tokens")
-        total_out = ctx.get("total_output_tokens")
-        if total_in is not None or total_out is not None:
-            tok_parts = []
-            if total_in is not None:
-                tok_parts.append(f"in:{format_tokens(total_in)}")
-            if total_out is not None:
-                tok_parts.append(f"out:{format_tokens(total_out)}")
-            ctx_str += style(f" ({' '.join(tok_parts)})", DIM)
-        segments.append(ctx_str)
+        pct = float(used_pct)
+        context_segment = style(f"ctx:{pct:.0f}%", used_pct_color(pct))
+        total_in = context.get("total_input_tokens")
+        total_out = context.get("total_output_tokens")
+        window_size = context.get("context_window_size")
+        token_parts = []
+        if total_in is not None:
+            value = format_tokens(total_in)
+            if window_size:
+                value += f"/{format_tokens(window_size)}"
+            token_parts.append(f"in:{value}")
+        if total_out is not None:
+            token_parts.append(f"out:{format_tokens(total_out)}")
+        if token_parts:
+            context_segment += style(f" ({' '.join(token_parts)})", DIM)
+        segments.append(context_segment)
 
-    # Rate limits (Claude Code native stdin normalized to remaining %, or cached `agy usage --json`)
-    limits = data.get("rate_limits") or {}
-    limit_parts: list[str] = []
-    for key, label in (("five_hour", "5h"), ("seven_day", "1w")):
-        bucket = limits.get(key) or {}
-        pct = bucket.get("used_percentage")
-        if pct is not None:
-            rem_pct = max(0.0, 100.0 - float(pct))
-            part = style(f"{label}:{rem_pct:.0f}%", remaining_pct_color(rem_pct))
-            if rem_pct < 30:
-                countdown = format_reset_countdown(bucket.get("resets_at"))
-                if countdown:
-                    part += style(f"({countdown})", DIM)
-            limit_parts.append(part)
-    if limit_parts:
-        segments.append(" ".join(limit_parts))
-    elif "agent_state" in data or "conversation_id" in data:
-        segments.extend(agy_usage_segments())
-
-    # Cost (agy: total_usd / subagent_usd / estimated; Claude Code: total_cost_usd)
+    segments.extend(quota_segments(data))
     cost = data.get("cost") or {}
     total_usd = cost.get("total_usd")
     if total_usd is None:
         total_usd = cost.get("total_cost_usd")
     if total_usd is not None:
         prefix = "~$" if cost.get("estimated") else "$"
-        cost_str = style(f"{prefix}{float(total_usd):.2f}", GREEN)
-        sub_usd = cost.get("subagent_usd")
-        if sub_usd is not None and float(sub_usd) > 0:
-            cost_str += style(f" (+${float(sub_usd):.2f} sub)", DIM)
-        segments.append(cost_str)
+        cost_segment = style(f"{prefix}{float(total_usd):.2f}", GREEN)
+        if cost.get("subagent_usd") is not None and float(cost["subagent_usd"]) > 0:
+            cost_segment += style(f" (+${float(cost['subagent_usd']):.2f} sub)", DIM)
+        segments.append(cost_segment)
 
-    # Lines changed (Claude Code)
     added = cost.get("total_lines_added")
     removed = cost.get("total_lines_removed")
     if added is not None or removed is not None:
-        add_s = style(f"+{int(added or 0)}", GREEN)
-        rem_s = style(f"-{int(removed or 0)}", RED)
-        segments.append(f"{add_s}/{rem_s}")
+        segments.append(f"{style(f'+{int(added or 0)}', GREEN)}/{style(f'-{int(removed or 0)}', RED)}")
+    if cost.get("total_duration_ms") is not None:
+        segments.append(style(format_duration(cost["total_duration_ms"]), DIM))
 
-    # Plan tier (agy)
-    plan_tier = data.get("plan_tier")
-    if plan_tier:
-        segments.append(style(str(plan_tier), DIM))
-
+    prompt_cache = data.get("prompt_cache") or {}
+    if prompt_cache.get("caching_observed") and not prompt_cache.get("warm"):
+        segments.append(style("cache cold", YELLOW))
+    if data.get("plan_tier"):
+        segments.append(style(str(data["plan_tier"]), DIM))
     return segments
 
 
-def build_segments(data: dict[str, Any]) -> list[str]:
-    """Build ordered statusline segments from normalized harness JSON."""
-    segments: list[str] = []
-
-    if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_TTY"):
-        host = socket.gethostname().split(".")[0]
-        if host:
-            segments.append(style(f"@{host}", DIM))
-
-    cwd = data.get("cwd") or (data.get("workspace") or {}).get("current_dir") or ""
-    if cwd:
-        segments.append(style(shorten_path(cwd), BOLD, BLUE))
-
-    vcs_seg = extract_vcs(data, cwd)
-    if vcs_seg:
-        segments.append(vcs_seg)
-
-    model = (data.get("model") or {}).get("display_name")
-    if model:
-        segments.append(style(str(model), CYAN))
-
-    agent_state = data.get("agent_state")
-    if agent_state and agent_state != "idle":
-        state_color = RED if agent_state == "error" else YELLOW
-        segments.append(style(str(agent_state), state_color))
-
-    cycle_mode = data.get("cycle_mode")
-    if cycle_mode:
-        segments.append(style(str(cycle_mode), CYAN))
-
-    vim_mode = (data.get("vim") or {}).get("mode")
-    if vim_mode:
-        segments.append(style(f"vim:{vim_mode}", MAGENTA))
-
-    sandbox = data.get("sandbox") or {}
-    if sandbox.get("enabled"):
-        segments.append(style("sandbox", DIM))
-
-    if data.get("tool_confirmation_pending"):
-        segments.append(style("!confirm", BOLD, RED))
-
-    subagents = data.get("subagents") or []
-    running_subs = sum(1 for s in subagents if isinstance(s, dict) and s.get("status") == "running")
-    if running_subs:
-        segments.append(style(f"sub:{running_subs}", CYAN))
-
-    task_count = data.get("task_count")
-    if task_count:
-        segments.append(style(f"tasks:{task_count}", CYAN))
-
-    pending_input = data.get("pending_input_count")
-    if pending_input:
-        segments.append(style(f"queued:{pending_input}", YELLOW))
-
-    artifact_count = data.get("artifact_count")
-    if artifact_count:
-        segments.append(style(f"art:{artifact_count}", DIM))
-
-    segments.extend(build_usage_segments(data))
-    return segments
-
-
-def render(data: dict[str, Any]) -> str:
-    """Join segments and trim to terminal_width if provided."""
-    segments = build_segments(data)
-    sep = style(" | ", DIM)
-    line = sep.join(segments)
-
-    max_width = data.get("terminal_width")
-    if isinstance(max_width, int) and max_width > 20:
-        while len(segments) > 1 and visible_len(line) > max_width - 2:
-            segments.pop()
-            line = sep.join(segments)
+def fit_width(segments: list[str], max_width: int) -> str:
+    separator = style(" | ", DIM)
+    line = separator.join(segments)
+    while len(segments) > 1 and visible_len(line) > max_width - 2:
+        segments.pop()
+        line = separator.join(segments)
     return line
 
 
-def main() -> int:
-    """Read JSON payload from stdin and print formatted statusline."""
-    if len(sys.argv) > 1 and sys.argv[1] == "--refresh-agy-usage":
-        return refresh_agy_usage_cache()
+def render(data: dict[str, Any]) -> str:
+    max_width = data.get("terminal_width") or data.get("render_width_chars") or 0
+    lines = []
+    for segments in (build_primary_segments(data), build_usage_segments(data)):
+        if not segments:
+            continue
+        if isinstance(max_width, int) and max_width > 20:
+            lines.append(fit_width(segments, max_width))
+        else:
+            lines.append(style(" | ", DIM).join(segments))
+    return "\n".join(lines)
 
+
+def main() -> int:
     raw = sys.stdin.read().strip()
     if not raw:
         return 0
@@ -430,7 +349,6 @@ def main() -> int:
         return 0
     if not isinstance(data, dict):
         return 0
-
     line = render(data)
     if line:
         print(line)

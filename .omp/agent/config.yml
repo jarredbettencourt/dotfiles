@@ -1,0 +1,13 @@
+setupVersion: 3
+modelRoles: { default: bifrost-corp/codemetal/kimi-k3.1-pro }
+defaultThinkingLevel: auto
+update:
+  auto: true
+telemetry:
+  otlpExportEnabled: false
+composer:
+  tokenRate: true
+statusLine:
+  preset: custom
+  leftSegments: [model, path, git, pr]
+  rightSegments: [usage, cost, context_pct]

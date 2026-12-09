@@ -1,0 +1,59 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh issue create --repo CodeMetalAI/mercury *)",
+      "Bash(gh issue create -R CodeMetalAI/mercury *)",
+      "Bash(gh pr create *--draft*)",
+      "Bash(gh pr edit *)",
+      "Bash(gh pr ready *)",
+      "Bash(git push origin jb/*)",
+      "Bash(git push -u origin jb/*)",
+      "Bash(git push -q origin jb/*)",
+      "Bash(gh api graphql *resolveReviewThread*)",
+      "Bash(gh api repos/CodeMetalAI/*/pulls/*/comments/*/replies *)"
+    ],
+    "deny": [
+      "Bash(ssh *cmhq-itar-workflows*)",
+      "Bash(scp *cmhq-itar-workflows*)",
+      "Bash(sftp *cmhq-itar-workflows*)",
+      "Bash(rsync *cmhq-itar-workflows*)",
+      "Bash(ssh *jarred.bettencourt@*)",
+      "Bash(scp *jarred.bettencourt@*)",
+      "Bash(sftp *jarred.bettencourt@*)",
+      "Bash(rsync *jarred.bettencourt@*)",
+      "Bash(git push *--force*)",
+      "Bash(git push * -f *)",
+      "Bash(git push *origin main*)"
+    ],
+    "ask": [
+      "Bash(gh pr merge*)"
+    ]
+  },
+  "enabledPlugins": {},
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
+  "theme": "dark",
+  "inputNeededNotifEnabled": true,
+  "agentPushNotifEnabled": true,
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|resume|clear|compact|fork)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash '/Users/jarred/.claude/hooks/herdr-agent-state.sh' session",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "~/.local/bin/agent-statusline"
+  }
+}

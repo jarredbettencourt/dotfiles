@@ -1,0 +1,26 @@
+{
+  "name": "opencode-agent-statusline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tui": "./tui.tsx"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --test status.test.ts"
+  },
+  "dependencies": {
+    "@opencode/plugin": "2.2.0"
+  },
+  "peerDependencies": {
+    "@opentui/core": "0.7.0",
+    "@opentui/solid": "0.7.0",
+    "solid-js": ">=1.9.0"
+  },
+  "devDependencies": {
+    "@opencode/theme": "2.2.0",
+    "@types/node": "^24.10.1",
+    "typescript": "^5.9.3"
+  }
+}
