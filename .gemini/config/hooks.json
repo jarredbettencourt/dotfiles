@@ -1,0 +1,17 @@
+{
+  "shell-safety-gate": {
+    "enabled": false,
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.config/agents/hooks/guard-shell.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
