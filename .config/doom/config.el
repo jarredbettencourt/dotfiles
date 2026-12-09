@@ -78,7 +78,8 @@
 (use-package! smudge
   :bind-keymap ("C-c ." . smudge-command-map)
   :custom
-  (smudge-oauth2-client-secret "...")
-  (smudge-oauth2-client-id "...")
+  ;; Never commit real Spotify OAuth secrets; load via auth-source or env vars instead
+  (smudge-oauth2-client-secret (or (getenv "SPOTIFY_CLIENT_SECRET") ""))
+  (smudge-oauth2-client-id (or (getenv "SPOTIFY_CLIENT_ID") ""))
   ;; optional: enable transient map for frequent commands
   (smudge-player-use-transient-map t))

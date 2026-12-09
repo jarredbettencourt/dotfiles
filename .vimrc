@@ -1,9 +1,5 @@
-" This entire file has been addapted into lua and is now located in
-" .config/nvim/init.lua. It may be worth it to redo this for backwards
-" compatibility, and being able to use traditional vim on servers, but for now
-" I am okay with doing this. If decided to use this file again, investigate if
-" it will degrade performance to have lua do these options instead of
-" vimscript.
+" Shared base Vim options — also sourced by ~/.config/nvim/init.lua for
+" consistency on servers where only plain Vim is installed.
 
 " Enable relative and absolute line numbers
 set number
@@ -53,8 +49,8 @@ set wildmenu                   " Great command-line completion, use `<Tab>` to m
                                " around and `<CR>` to validate.
                                "
 
-" Don't add final newline to files
-set nofixeol
+" Ensure POSIX trailing newline on saved files (avoids noisy git EOL diffs)
+set fixeol
 
 " Show matching parentheses
 set showmatch

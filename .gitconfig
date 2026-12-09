@@ -53,9 +53,6 @@
 [help]
     autocorrect = prompt
 
-[prompt]
-    branch = true
-
 [tag]
     gpgSign = true
 
@@ -86,10 +83,11 @@
 [gpg]
     program = gpg
 
-[credential]
-    helper = manager
-    useHttpPath = true
-    credentialStore = secretservice
+# OS-specific overrides (linked by `yadm alt`) and untracked machine-local config
+[include]
+    path = ~/.gitconfig.os
+[include]
+    path = ~/.gitconfig.local
 
-[includeIf "gitdir:/home/jarred/code/work/"]
-    path = /home/jarred/.gitconfig-work
+[includeIf "gitdir:~/code/work/"]
+    path = ~/.gitconfig-work

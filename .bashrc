@@ -95,6 +95,8 @@ alias l='ls -CF'
 # Add an "alert" alias for long running commands.  Use like so:
 #   sleep 10; alert
 alias alert='notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo error)" "$(history|tail -n1|sed -e '\''s/^\s*[0-9]\+\s*//;s/[;&|]\s*alert$//'\'')"'
+# Disabled in favor of 1Password SSH agent:
+# command -v keychain >/dev/null 2>&1 && eval "$(keychain --eval --quiet id_ed25519)"
 
 # Alias definitions.
 # You may want to put all your additions into a separate file like
@@ -116,4 +118,29 @@ if ! shopt -oq posix; then
   fi
 fi
 
+export GPG_TTY="$(tty 2>/dev/null)"
 
+# 1Password SSH agent bridge (WSL2 -> Windows named pipe)
+if [ -n "${WSL_INTEROP:-}" ] || [ -r /proc/sys/fs/binfmt_misc/WSLInterop ]; then
+  export SSH_AUTH_SOCK="$HOME/.1password/agent.sock"
+  if command -v socat >/dev/null 2>&1 && ! ss -lnx 2>/dev/null | grep -Fq "$SSH_AUTH_SOCK"; then
+    _npiperelay="$(command -v npiperelay.exe 2>/dev/null || true)"
+    if [ -z "$_npiperelay" ]; then
+      for _cand in \
+        /mnt/c/Users/*/AppData/Local/Microsoft/WinGet/Links/npiperelay.exe \
+        /mnt/c/Users/*/AppData/Local/Microsoft/WinGet/Packages/albertony.npiperelay*/npiperelay.exe; do
+        if [ -x "$_cand" ]; then
+          _npiperelay="$_cand"
+          break
+        fi
+      done
+      unset _cand
+    fi
+    if [ -n "$_npiperelay" ] && [ -x "$_npiperelay" ]; then
+      mkdir -p -m 700 "$HOME/.1password" && chmod 700 "$HOME/.1password"
+      rm -f "$SSH_AUTH_SOCK"
+      (setsid socat UNIX-LISTEN:"$SSH_AUTH_SOCK",fork,mode=600 EXEC:"$_npiperelay -ei -s //./pipe/openssh-ssh-agent",nofork &) >/dev/null 2>&1
+    fi
+    unset _npiperelay
+  fi
+fi

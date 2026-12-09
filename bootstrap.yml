@@ -1,178 +1,304 @@
-# What makes sense here is this:
-# Install OS
-# Get into bitwarden on firefox (or install bitwarden app on linux)
-# Generate new ssh key (TODO: add this to ansible) and put it in github
-# NOTE: jb: Is it worth making a new ssh key for each device on flash? or storing ssh keys in Bitwarden and then importing?
-# Run the following line for importing gpg key (after getting in bitwarden)
-# gpg --import private-key.asc
-# Install ansible playbook
-# Then run this script
-- name: Bootstrap a new Linux machine
+# Manual prerequisites before running:
+#   1. Sign in to 1Password (on host or native Linux) and enable the SSH agent.
+#   2. Add your device SSH public key to GitHub (if pushing over SSH).
+#   3. If using GPG commit signing: gpg --import private-key.asc
+#   4. Run: ansible-playbook ~/bootstrap.yml --ask-become-pass
+#      (Headless/server override: -e install_desktop=false)
+#      (Full OS upgrade opt-in:   --tags upgrade)
+- name: Bootstrap a new Linux / WSL2 machine
   hosts: localhost
-  become: yes
-  gather_facts: yes
+  connection: local
+  become: false
+  gather_facts: true
 
   vars:
-    fedora_packages:
-      - firefox
-      - fastfetch
-      - htop
-      - wireshark
-      - vim
-      - vlc
-      - gimp
-      - zsh
-      - neovim
-      - tmux
-      - git-delta
-      - wl-clipboard
-      - bleachbit
-      - flatpak
-      - discord
-      - ripgrep
-      - fd
-      - fzf
-      - kitty
-      - gnome-tweaks
-      - unzip
-      - nmap
+    target_user: "{{ lookup('env', 'SUDO_USER') | default(ansible_facts['user_id'], true) }}"
+    target_home: "{{ ansible_facts['user_dir'] if (lookup('env', 'SUDO_USER') == '') else ('/home/' + lookup('env', 'SUDO_USER')) }}"
+    is_wsl: "{{ 'microsoft' in (ansible_facts['kernel'] | lower) }}"
+    install_desktop: "{{ not is_wsl }}"
+    dotfiles_repo: "https://github.com/jarredbettencourt/dotfiles.git"
 
-    ubuntu_packages:
-      - firefox
-      - fastfetch
-      - htop
-      - wireshark
-      - vim
-      - vlc
-      - gimp
-      - zsh
-      - neovim
-      - gnome-tweaks
-      - gnome-logs
-      - cheese
-      - notepadqq
-      - ubuntu-restricted-extras
-      - git
-      - unzip
+    common_cli_fedora:
       - curl
-      - wget
-      - gpg
-      - tmux
-      - git-delta
-      - synaptic
-      - ripgrep
+      - fastfetch
       - fd-find
       - fzf
+      - gcc
+      - git
+      - git-delta
+      - gnupg2
+      - htop
+      - jq
+      - make
+      - neovim
+      - ripgrep
+      - socat
+      - tmux
+      - unzip
+      - vim
+      - wget
+      - yadm
+      - zsh
+
+    desktop_gui_fedora:
       - bleachbit
-      - wl-clipboard
+      - discord
+      - firefox
       - flatpak
+      - gimp
+      - gnome-tweaks
+      - kitty
       - nmap
+      - vlc
+      - wireshark
+      - wl-clipboard
+
+    common_cli_ubuntu:
+      - build-essential
+      - curl
+      - fd-find
+      - fzf
+      - git
+      - git-delta
+      - gpg
+      - htop
+      - jq
+      - locales
+      - neovim
+      - ripgrep
+      - socat
+      - tmux
+      - unzip
+      - vim
+      - wget
+      - yadm
+      - zsh
+
+    wsl_cli_ubuntu:
+      - wslu
+
+    desktop_gui_ubuntu:
+      - bleachbit
+      - cheese
+      - firefox
+      - flatpak
+      - gimp
+      - gnome-logs
+      - gnome-tweaks
+      - kitty
+      - nmap
+      - notepadqq
+      - synaptic
+      - vlc
+      - wireshark
+      - wl-clipboard
+      # Note: ubuntu-restricted-extras omitted from unattended list due to interactive EULA prompt.
+
+  handlers:
+    - name: Refresh font cache
+      command: fc-cache -f
+      changed_when: false
 
   pre_tasks:
+    - name: Print detected platform
+      debug:
+        msg: >-
+          OS={{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
+          user={{ target_user }} home={{ target_home }}
+          is_wsl={{ is_wsl }} install_desktop={{ install_desktop }}
 
-    - name: Install yadm
-      package:
-        name: yadm
-        state: present
-      when: ansible_distribution in ['Fedora', 'Ubuntu']
-
-    - name: Clone dotfiles with yadm
-      become: false
-      command: yadm clone https://github.com/jbettencourt10/dotfiles.git
-      args:
-        creates: "{{ ansible_env.HOME }}/.config/yadm"
+    - name: Stop on macOS (use Brewfile instead)
+      fail:
+        msg: "On macOS, run ~/.config/yadm/bootstrap or: brew bundle --file=~/.config/yadm/Brewfile"
+      when: ansible_facts['os_family'] == 'Darwin'
 
   tasks:
-
-    - name: Print detected OS
-      debug:
-        msg: "Detected OS is {{ ansible_distribution }}"
-
-    - name: Fedora - add RPM Fusion nonfree repo
+    # ---- Fedora ----
+    - name: Fedora - add RPM Fusion nonfree repo (desktop only)
+      become: true
       dnf:
-        name: "https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-{{ ansible_facts.distribution_major_version }}.noarch.rpm"
+        name: "https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
         state: present
-      when: ansible_distribution == "Fedora"
+      when:
+        - ansible_facts['distribution'] == 'Fedora'
+        - install_desktop | bool
 
-    - name: Fedora - update packages
+    - name: Fedora - full package upgrade (opt-in via --tags upgrade)
+      become: true
       dnf:
         name: "*"
         state: latest
-      when: ansible_distribution == "Fedora"
+      when: ansible_facts['distribution'] == 'Fedora'
+      tags: [never, upgrade]
 
-    - name: Fedora - install packages
+    - name: Fedora - install CLI packages
+      become: true
       dnf:
-        name: "{{ fedora_packages }}"
+        name: "{{ common_cli_fedora }}"
         state: present
-      when: ansible_distribution == "Fedora"
+      when: ansible_facts['distribution'] == 'Fedora'
 
-    - name: Ubuntu - add PPAs
+    - name: Fedora - install desktop GUI packages
+      become: true
+      dnf:
+        name: "{{ desktop_gui_fedora }}"
+        state: present
+      when:
+        - ansible_facts['distribution'] == 'Fedora'
+        - install_desktop | bool
+
+    # ---- Ubuntu / Debian ----
+    - name: Ubuntu - add legacy PPAs only on releases older than 26.04
+      become: true
       apt_repository:
         repo: "{{ item }}"
         state: present
       loop:
         - ppa:zhangsongcui3371/fastfetch
         - ppa:neovim-ppa/unstable
-      when: ansible_distribution == "Ubuntu"
+      when:
+        - ansible_facts['distribution'] == 'Ubuntu'
+        - ansible_facts['distribution_version'] is version('26.04', '<')
 
-    - name: Ubuntu - update apt cache
+    - name: Ubuntu/Debian - full dist-upgrade (opt-in via --tags upgrade)
+      become: true
       apt:
-        update_cache: yes
-      when: ansible_distribution == "Ubuntu"
-
-    - name: Ubuntu - upgrade packages
-      apt:
+        update_cache: true
         upgrade: dist
-      when: ansible_distribution == "Ubuntu"
+      when: ansible_facts['os_family'] == 'Debian'
+      tags: [never, upgrade]
 
-    - name: Ubuntu - install packages
+    - name: Ubuntu/Debian - install CLI packages
+      become: true
       apt:
-        name: "{{ ubuntu_packages }}"
+        name: "{{ common_cli_ubuntu + (wsl_cli_ubuntu if (is_wsl | bool) else []) }}"
         state: present
-      when: ansible_distribution == "Ubuntu"
+        update_cache: true
+        cache_valid_time: 3600
+      when: ansible_facts['os_family'] == 'Debian'
 
-    - name: Add flathub remote if missing
+    - name: Ubuntu/Debian - install desktop GUI packages
+      become: true
+      apt:
+        name: "{{ desktop_gui_ubuntu }}"
+        state: present
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+      when:
+        - ansible_facts['os_family'] == 'Debian'
+        - install_desktop | bool
+
+    - name: Ubuntu/Debian - ensure ~/.local/bin exists
+      file:
+        path: "{{ target_home }}/.local/bin"
+        state: directory
+        mode: "0755"
+      when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Ubuntu/Debian - symlink fdfind to ~/.local/bin/fd
+      file:
+        src: /usr/bin/fdfind
+        dest: "{{ target_home }}/.local/bin/fd"
+        state: link
+        force: true
+      when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Ubuntu/Debian - generate en_US.UTF-8 locale if missing
+      become: true
+      command: locale-gen en_US.UTF-8
+      register: locale_gen_result
+      changed_when: "'Generating locales' in locale_gen_result.stdout"
+      when: ansible_facts['os_family'] == 'Debian'
+
+    # ---- Dotfiles & shallow submodules ----
+    - name: Clone dotfiles with yadm
+      command: "yadm clone --no-bootstrap {{ dotfiles_repo }}"
+      args:
+        creates: "{{ target_home }}/.local/share/yadm/repo.git"
+
+    - name: Initialize yadm submodules (shallow)
+      command: yadm submodule update --init --recursive --depth 1
+      register: submodule_result
+      changed_when: submodule_result.stdout != ''
+
+    # ---- Desktop-only Flatpak & Nerd Fonts ----
+    - name: Add Flathub remote if missing (desktop only)
+      become: true
       command: flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
       changed_when: false
+      when: install_desktop | bool
 
-    - name: Install Spotify via Flatpak
-      flatpak:
+    - name: Install Spotify via Flatpak (desktop only)
+      become: true
+      community.general.flatpak:
         name: com.spotify.Client
         state: present
         remote: flathub
+      when: install_desktop | bool
 
-    - name: Download JetBrains Mono Nerd Font
+    - name: Check if JetBrains Mono Nerd Font is installed
+      stat:
+        path: "{{ target_home }}/.local/share/fonts/JetBrainsMonoNerdFont-Regular.ttf"
+      register: jb_font
+      when: install_desktop | bool
+
+    - name: Create user fonts directory (desktop only)
+      file:
+        path: "{{ target_home }}/.local/share/fonts"
+        state: directory
+        mode: "0755"
+      when:
+        - install_desktop | bool
+        - not jb_font.stat.exists
+
+    - name: Download JetBrains Mono Nerd Font (desktop only)
       get_url:
         url: https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz
         dest: /tmp/JetBrainsMono.tar.xz
+        mode: "0644"
+      when:
+        - install_desktop | bool
+        - not jb_font.stat.exists
 
-    - name: Create fonts directory
-      file:
-        path: "{{ ansible_env.HOME }}/.local/share/fonts"
-        state: directory
-        mode: '0755'
-
-    - name: Extract JetBrains Mono fonts
+    - name: Extract JetBrains Mono Nerd Font (desktop only)
       unarchive:
         src: /tmp/JetBrainsMono.tar.xz
-        dest: "{{ ansible_env.HOME }}/.local/share/fonts"
-        remote_src: yes
+        dest: "{{ target_home }}/.local/share/fonts"
+        remote_src: true
+      notify: Refresh font cache
+      when:
+        - install_desktop | bool
+        - not jb_font.stat.exists
 
-    - name: Refresh font cache
-      command: fc-cache -fv
+    - name: Remove temporary font archive
+      file:
+        path: /tmp/JetBrainsMono.tar.xz
+        state: absent
+      when: install_desktop | bool
 
-    - name: Change default shell to zsh
+    # ---- User shell & permissions ----
+    - name: Ensure sensitive user directories have strict permissions
+      file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0700"
+      loop:
+        - "{{ target_home }}/.ssh"
+        - "{{ target_home }}/.1password"
+
+    - name: Set default login shell to zsh for target user
+      become: true
       user:
-        name: "{{ ansible_env.USER }}"
+        name: "{{ target_user }}"
         shell: /usr/bin/zsh
 
-    - name: Show reboot and manual tasks message
+    - name: Show summary and manual follow-up steps
       debug:
         msg: |
-          ✅ Bootstrap completed!
+          Bootstrap completed for {{ target_user }} ({{ 'WSL2' if is_wsl else 'Linux' }}).
 
-          🔄 You should now reboot the system.
-
-          🧠 Manual tasks to complete:
-          - Install Bitwarden browser extension
-          - Install Nvidia drivers (Fedora) after reboot
+          Manual tasks:
+          - Sign in to 1Password and enable the SSH agent
+          - If using WSL2, install JetBrainsMono Nerd Font and npiperelay on Windows
+          - Open nvim once to install lazy.nvim plugins; press Ctrl-a I in tmux for TPM plugins
+          - Import your GPG signing key if keeping GPG commit signing

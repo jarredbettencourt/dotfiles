@@ -1,0 +1,7 @@
+# Windows 11 WSL2 Git overrides — linked to ~/.gitconfig.os when `yadm config local.class wsl`
+# Optional: switch to 1Password SSH commit signing on WSL2
+# (WindowsApps path is used by 1Password's MSIX/Store alias):
+# [gpg]
+#     format = ssh
+# [gpg "ssh"]
+#     program = /mnt/c/Users/<win-user>/AppData/Local/Microsoft/WindowsApps/op-ssh-sign.exe

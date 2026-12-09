@@ -28,7 +28,7 @@ set $menu fuzzel
 # screenshots: grim/slurp
 # notification: mako??
 
-font pango: JetBrainsMono 12
+font pango:JetBrainsMono Nerd Font 12
 
 # NOTE: jb: this will disable the blue border on windows
 # default_border none
@@ -63,11 +63,11 @@ output * bg ~/Pictures/wallpapers/lain.jpg fill
 #
 # Example configuration:
 #
-# TODO: jb: figure out sleep timer, lock, etc
-# exec swayidle -w \
-#          timeout 300 'swaylock -f -c 000000' \
-#          timeout 600 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
-#          before-sleep 'swaylock -f -c 000000'
+# Lock screen after 300s idle, power off displays after 600s, lock before sleep (only if installed)
+exec sh -c 'command -v swayidle >/dev/null && command -v swaylock >/dev/null && exec swayidle -w \
+         timeout 300 "swaylock -f -c 000000" \
+         timeout 600 "swaymsg \"output * power off\"" resume "swaymsg \"output * power on\"" \
+         before-sleep "swaylock -f -c 000000"'
 #
 # This will lock your screen after 300 seconds of inactivity, then turn off
 # your displays after another 300 seconds, and turn your screens back on when
@@ -251,16 +251,14 @@ bindsym $mod+r mode "resize"
     # Enable numlock on startup
     input type:keyboard xkb_numlock enabled
 
-    ### Screenshot full screen (save & copy)
-    bindsym Print exec grim ~/Pictures/Screenshots/screenshot-$(date +'%Y-%m-%d_%H-%M-%S').png && grim - | wl-copy
+    ### Screenshot full screen (save & copy in a single capture)
+    bindsym Print exec sh -c 'mkdir -p ~/Pictures/Screenshots && grim - | tee ~/Pictures/Screenshots/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png | wl-copy'
 
     ### Screenshot selected area (save & copy)
-    bindsym Shift+Print exec grim -g "$(slurp)" - | tee ~/Pictures/Screenshots/screenshot-$(date +'%Y-%m-%d_%H-%M-%S').png | wl-copy
+    bindsym Shift+Print exec sh -c 'mkdir -p ~/Pictures/Screenshots && grim -g "$(slurp)" - | tee ~/Pictures/Screenshots/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png | wl-copy'
 
-    ### Screenshot focused window (save & copy)
-    # TODO: jb: fix this so it can save and copy without being asked twice like above
-    bindsym Ctrl+Print exec grim -g "$(swaymsg -t get_tree | jq -r '.. | select(.focused?) | .rect | "\(.x),\(.y) \(.width)x\(.height)"')" ~/Pictures/Screenshots/screenshot-$(date +'%Y-%m-%d_%H-%M-%S').png && grim -g "$(swaymsg -t get_tree | jq -r '.. | select(.focused?) | .rect | "\(.x),\(.y) \(.width)x\(.height)"')" - | wl-copy
-    # Take Screenshots
+    ### Screenshot focused window (save & copy in a single capture)
+    bindsym Ctrl+Print exec sh -c 'mkdir -p ~/Pictures/Screenshots && geom="$(swaymsg -t get_tree | jq -r ".. | select(.focused?) | .rect | \"\(.x),\(.y) \(.width)x\(.height)\"")" && grim -g "$geom" - | tee ~/Pictures/Screenshots/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png | wl-copy'
 #
 # Status Bar:
 #
@@ -282,7 +280,7 @@ bindsym $mod+r mode "resize"
 bar {
      swaybar_command waybar
 }
-exec_always eval "$(ssh-agent -s)"
+# SSH agent is managed by 1Password (removed broken `exec_always eval "$(ssh-agent -s)"` reload leak)
 exec mako
 
-include @sysconfdir@/sway/config.d/*
+include /etc/sway/config.d/*
