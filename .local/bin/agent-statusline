@@ -232,9 +232,6 @@ def build_primary_segments(data: dict[str, Any]) -> list[str]:
     model = model_data.get("display_name")
     if model:
         segments.append(style(str(model), CYAN))
-    effort = (data.get("effort") or {}).get("level") or model_data.get("effort")
-    if effort:
-        segments.append(style(str(effort), DIM))
     if data.get("fast_mode"):
         segments.append(style("fast", CYAN))
 
@@ -311,8 +308,6 @@ def build_usage_segments(data: dict[str, Any]) -> list[str]:
     prompt_cache = data.get("prompt_cache") or {}
     if prompt_cache.get("caching_observed") and not prompt_cache.get("warm"):
         segments.append(style("cache cold", YELLOW))
-    if data.get("plan_tier"):
-        segments.append(style(str(data["plan_tier"]), DIM))
     return segments
 
 
