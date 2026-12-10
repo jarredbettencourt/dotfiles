@@ -11,3 +11,6 @@ zstyle ':vcs_info:git:*' actionformats ' (%b|%a%u%c)'
 setopt PROMPT_SUBST
 
 PROMPT='%F{cyan}%~%f%F{yellow}${vcs_info_msg_0_}%f %(?..%F{red}[%?]%f )%(?.%F{green}.%F{red})❯%f '
+
+[[ -r "$ZDOTDIR/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh" ]] && source "$ZDOTDIR/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
+[[ -r "$ZDOTDIR/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]] && source "$ZDOTDIR/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
