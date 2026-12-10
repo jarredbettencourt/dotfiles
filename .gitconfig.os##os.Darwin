@@ -6,8 +6,10 @@
 # [gpg]
 #     program = /opt/homebrew/bin/gpg
 
-# Optional: switch to 1Password SSH commit signing on macOS:
-# [gpg]
-#     format = ssh
-# [gpg "ssh"]
-#     program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
+[user]
+    signingkey = ~/.ssh/id_ed25519.pub
+
+[gpg]
+    format = ssh
+[gpg "ssh"]
+    program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
