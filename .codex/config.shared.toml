@@ -4,11 +4,3 @@ model_reasoning_effort = "medium"
 [features]
 hooks = true
 js_repl = false
-tui_extensions_statusline = true
-
-[mcp_servers.agents-statusline]
-command = "sh"
-args = ["-c", "exec python3 -u \"$HOME/.config/agents/statusline/codex/statusline.py\""]
-
-[tui]
-status_line_provider = { server = "agents-statusline", tool = "statusline" }
