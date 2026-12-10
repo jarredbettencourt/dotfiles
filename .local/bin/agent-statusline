@@ -194,10 +194,9 @@ def quota_segments(data: dict[str, Any]) -> list[str]:
         family = bucket_id.split("-", 1)[0] if window != bucket_id else ""
         label = f"{family} {window}" if family else window
         part = style(f"{label}:{remaining:.0f}%", remaining_pct_color(remaining))
-        if remaining < 30:
-            countdown = format_reset_countdown(bucket.get("reset_time"))
-            if countdown:
-                part += style(f"({countdown})", DIM)
+        countdown = format_reset_countdown(bucket.get("reset_time"))
+        if countdown:
+            part += style(f"({countdown})", DIM)
         parts.append(part)
     return [" ".join(parts)] if parts else []
 
