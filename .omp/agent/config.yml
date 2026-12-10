@@ -6,6 +6,8 @@ telemetry:
   otlpExportEnabled: false
 composer:
   tokenRate: true
+input:
+  confirmExit: double
 statusLine:
   preset: custom
   leftSegments: [ model, path, git, pr ]
