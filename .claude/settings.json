@@ -3,5 +3,7 @@
     "type": "command",
     "command": "~/.local/bin/agent-statusline",
     "padding": 0
-  }
+  },
+  "agentPushNotifEnabled": true,
+  "inputNeededNotifEnabled": true
 }
