@@ -1,7 +1,7 @@
 [user]
     name = Jarred Bettencourt
     email = jarredbettencourt@gmail.com
-    signingkey = 0362FFB9954EBFB4A3E67194A2D76301E1C90404
+    signingkey = ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGcR2R5uxnne0A75bcn6aL49FdtSy3UmqE4x0zfLIDzo
 
 [core]
     editor = nvim
@@ -81,7 +81,7 @@
     autoSetupRemote = true
 
 [gpg]
-    program = gpg
+    format = ssh
 
 # OS-specific overrides (linked by `yadm alt`) and untracked machine-local config
 [include]
