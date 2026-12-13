@@ -1,7 +1,7 @@
 {
   "editorMode": "vim",
   "enableTerminalSandbox": true,
-  "model": "Gemini 4 Hydrogen (Medium)",
+  "model": "Orchestrator (Neon)",
   "statusLine": {
     "type": "command",
     "command": "~/.local/bin/agent-statusline",

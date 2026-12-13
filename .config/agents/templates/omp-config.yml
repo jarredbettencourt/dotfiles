@@ -1,0 +1,69 @@
+# Portable OMP settings template (modelRoles intentionally omitted; configure per machine)
+setupVersion: 3
+defaultThinkingLevel: auto
+update:
+  auto: true
+telemetry:
+  otlpExportEnabled: false
+memories:
+  enabled: false
+memory:
+  backend: off
+composer:
+  tokenRate: true
+  providerIcon: true
+  shape: box
+input:
+  confirmExit: double
+statusLine:
+  preset: default
+  leftSegments: [ model, path, git, pr ]
+  rightSegments: [ usage, cost, context_pct, cache, token_in, token_out ]
+  segmentOptions:
+    model:
+      showProvider: true
+  compactThinkingLevel: false
+  sessionAccent: true
+  transparent: false
+  showHookStatus: true
+contextFiles:
+  extra:
+    - AGENTS.local.md
+symbolPreset: nerd
+tui:
+  vimMode: true
+  vimYankToClipboard: true
+  textSizing: true
+display:
+  cacheMissMarker: true
+startup:
+  quiet: false
+secrets:
+  enabled: on
+advisor:
+  enabled: false
+prewalk:
+  enabled: false
+edit:
+  mode: hashline
+  autoRepair:
+    enabled: true
+lsp:
+  diagnosticsOnEdit: true
+checkpoint:
+  enabled: true
+task:
+  isolation:
+    enabled: true
+github:
+  enabled: true
+astGrep:
+  enabled: true
+hideThinkingBlock: false
+steeringMode: one-at-a-time
+followUpMode: one-at-a-time
+interruptMode: immediate
+stt:
+  enabled: false
+bash:
+  allowCompoundCommands: false
