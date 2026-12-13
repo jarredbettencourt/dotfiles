@@ -45,7 +45,7 @@ advisor:
 prewalk:
   enabled: false
 edit:
-  mode: hashline
+  mode: sloppy
   autoRepair:
     enabled: true
 lsp:
