@@ -88,3 +88,23 @@ CLAUDE.local.md
 /.gemini/antigravity-cli/settings.json
 /.claude/settings.json
 /.gitconfig-work
+
+# Runtime state of local tools (tracked templates/copies negated below)
+/.gemini/antigravity-cli/*
+!/.gemini/antigravity-cli/settings.template.json
+/.omp/agent/*
+!/.omp/agent/AGENTS.md
+!/.omp/agent/config.template.yml
+/.claude/*
+!/.claude/CLAUDE.md
+/.cache/
+
+# Root shell/app history & state
+/.bash_history
+/.python_history
+/.viminfo
+/.lesshst
+/.motd_shown
+/.sudo_as_admin_successful
+/.bash_logout
+/.profile
