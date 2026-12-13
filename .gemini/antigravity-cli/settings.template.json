@@ -19,8 +19,5 @@
     "command": "~/.local/bin/agent-title",
     "enabled": true
   },
-  "trustedWorkspaces": [
-    "/home/jarred"
-  ],
   "vimInsertFirst": true
 }
