@@ -1,7 +1,14 @@
 {
+  "colorScheme": "adaptive",
   "editorMode": "vim",
   "enableTerminalSandbox": true,
   "model": "Orchestrator (Neon)",
+  "notifications": true,
+  "orchestrator": {
+    "executor": "Gemini 4 Hydrogen (Medium)"
+  },
+  "pickerGrouping": "grouped",
+  "queuedMessages": "send-immediately",
   "statusLine": {
     "type": "command",
     "command": "~/.local/bin/agent-statusline",
@@ -12,5 +19,8 @@
     "command": "~/.local/bin/agent-title",
     "enabled": true
   },
+  "trustedWorkspaces": [
+    "/home/jarred"
+  ],
   "vimInsertFirst": true
 }
