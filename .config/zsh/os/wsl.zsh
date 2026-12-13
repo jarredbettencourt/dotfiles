@@ -1,7 +1,7 @@
 # Windows 11 WSL2 interactive Zsh settings
 
 # Start 1Password SSH agent relay if systemd --user service isn't already holding the socket
-if command -v socat >/dev/null 2>&1 && ! ss -lnx 2>/dev/null | grep -Fq "$SSH_AUTH_SOCK"; then
+if command -v socat >/dev/null 2>&1 && ! ss -lnx 2>/dev/null | grep -Fq "${HOME}/.1password/agent.sock"; then
   if [[ -x "$HOME/.local/bin/1password-ssh-relay" ]]; then
     (setsid "$HOME/.local/bin/1password-ssh-relay" >/dev/null 2>&1 &)
   else
@@ -16,8 +16,8 @@ if command -v socat >/dev/null 2>&1 && ! ss -lnx 2>/dev/null | grep -Fq "$SSH_AU
     fi
     if [[ -n "$_npiperelay" && -x "$_npiperelay" ]]; then
       mkdir -p -m 700 "$HOME/.1password" && chmod 700 "$HOME/.1password"
-      rm -f "$SSH_AUTH_SOCK"
-      (setsid socat UNIX-LISTEN:"$SSH_AUTH_SOCK",fork,mode=600 EXEC:"$_npiperelay -ei -s //./pipe/openssh-ssh-agent",nofork >/dev/null 2>&1 &)
+      rm -f "${HOME}/.1password/agent.sock"
+      (setsid flock -n "$HOME/.1password/.relay.lock" socat UNIX-LISTEN:"$HOME/.1password/agent.sock",fork,mode=600 EXEC:"$_npiperelay -ei -s //./pipe/openssh-ssh-agent",nofork >/dev/null 2>&1 &)
     fi
     unset _npiperelay
   fi
