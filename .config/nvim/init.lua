@@ -20,8 +20,8 @@ vim.g.maplocalleader = ' '
 vim.g.have_nerd_font = true
 
 -- [[ Setting options ]]
--- Source ~/.vimrc so basic editing options stay shared with plain Vim on minimal servers
-vim.cmd 'source ~/.vimrc'
+-- Source ~/.vim/vimrc so basic editing options stay shared with plain Vim on minimal servers
+vim.cmd 'source ~/.vim/vimrc'
 
 -- Cross-platform clipboard: WSL2 -> Windows clipboard; SSH -> built-in OSC 52
 if vim.fn.has 'wsl' == 1 and vim.fn.executable 'clip.exe' == 1 and vim.fn.executable 'win32yank.exe' == 0 then

@@ -123,24 +123,9 @@ export GPG_TTY="$(tty 2>/dev/null)"
 # 1Password SSH agent bridge (WSL2 -> Windows named pipe)
 if [ -n "${WSL_INTEROP:-}" ] || [ -r /proc/sys/fs/binfmt_misc/WSLInterop ]; then
   export SSH_AUTH_SOCK="$HOME/.1password/agent.sock"
-  if command -v socat >/dev/null 2>&1 && ! ss -lnx 2>/dev/null | grep -Fq "$SSH_AUTH_SOCK"; then
-    _npiperelay="$(command -v npiperelay.exe 2>/dev/null || true)"
-    if [ -z "$_npiperelay" ]; then
-      for _cand in \
-        /mnt/c/Users/*/AppData/Local/Microsoft/WinGet/Links/npiperelay.exe \
-        /mnt/c/Users/*/AppData/Local/Microsoft/WinGet/Packages/albertony.npiperelay*/npiperelay.exe; do
-        if [ -x "$_cand" ]; then
-          _npiperelay="$_cand"
-          break
-        fi
-      done
-      unset _cand
+  if command -v socat >/dev/null 2>&1 && ! ss -lnx 2>/dev/null | grep -Fq "${HOME}/.1password/agent.sock"; then
+    if [ -x "$HOME/.local/bin/1password-ssh-relay" ]; then
+      (setsid "$HOME/.local/bin/1password-ssh-relay" >/dev/null 2>&1 &)
     fi
-    if [ -n "$_npiperelay" ] && [ -x "$_npiperelay" ]; then
-      mkdir -p -m 700 "$HOME/.1password" && chmod 700 "$HOME/.1password"
-      rm -f "$SSH_AUTH_SOCK"
-      (setsid socat UNIX-LISTEN:"$SSH_AUTH_SOCK",fork,mode=600 EXEC:"$_npiperelay -ei -s //./pipe/openssh-ssh-agent",nofork &) >/dev/null 2>&1
-    fi
-    unset _npiperelay
   fi
 fi

@@ -1,0 +1,59 @@
+# yadm-only ignore rules (scoped to ~/.local/share/yadm/repo.git via core.excludesFile)
+# Keeps home-directory runtime/state rules out of ~/.gitignore_global so normal Git repos stay unaffected.
+
+# Secrets & local environment files
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# OS & editor noise
+.DS_Store
+Thumbs.db
+Desktop.ini
+*~
+*.bak
+*.swp
+*.tmp
+*.orig
+*.log
+*.db
+__pycache__/
+
+# Local-only AI agent overrides
+AGENTS.local.md
+GEMINI.local.md
+CLAUDE.local.md
+.agents/local/
+.claude/settings.local.json
+/.gemini/antigravity-cli/settings.local.json
+/.omp/agent/config.local.yml
+
+# Personal live configs kept untracked in yadm (tracked templates mirror them)
+/.omp/agent/models.yml
+/.omp/agent/config.yml
+/.gemini/antigravity-cli/settings.json
+/.claude/settings.json
+/.gitconfig-work
+/.gitconfig.local
+
+# Runtime state of local tools (tracked templates/symlinks negated below)
+/.gemini/antigravity-cli/*
+!/.gemini/antigravity-cli/settings.template.json
+/.omp/agent/*
+!/.omp/agent/AGENTS.md
+!/.omp/agent/config.template.yml
+/.claude/*
+!/.claude/CLAUDE.md
+/.cache/
+
+# Root shell/app history & state
+/.bash_history
+/.python_history
+/.viminfo
+/.lesshst
+/.motd_shown
+/.sudo_as_admin_successful
+/.bash_logout
+/.profile

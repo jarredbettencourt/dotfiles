@@ -31,7 +31,14 @@ set smartindent
 set softtabstop=4
 set expandtab
 
-" Persistent undo
+" Persistent undo (Neovim uses stdpath('state')/undo; keep plain Vim out of cwd)
+if !has('nvim')
+  let s:undodir = (empty($XDG_STATE_HOME) ? expand('~/.local/state') : $XDG_STATE_HOME) . '/vim/undo'
+  if !isdirectory(s:undodir)
+    call mkdir(s:undodir, 'p', 0700)
+  endif
+  let &undodir = s:undodir . '//'
+endif
 set undofile
 
 " Enable incremental search and highlight matches
