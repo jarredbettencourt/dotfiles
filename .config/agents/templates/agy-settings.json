@@ -1,0 +1,16 @@
+{
+  "editorMode": "vim",
+  "enableTerminalSandbox": true,
+  "model": "Gemini 4 Hydrogen (Medium)",
+  "statusLine": {
+    "type": "command",
+    "command": "~/.local/bin/agent-statusline",
+    "enabled": true
+  },
+  "title": {
+    "type": "command",
+    "command": "~/.local/bin/agent-title",
+    "enabled": true
+  },
+  "vimInsertFirst": true
+}
