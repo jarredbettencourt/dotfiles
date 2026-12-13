@@ -83,6 +83,9 @@
 [gpg]
     format = ssh
 
+[gpg "ssh"]
+    allowedSignersFile = ~/.config/git/allowed_signers
+
 # OS-specific overrides (linked by `yadm alt`) and untracked machine-local config
 [include]
     path = ~/.gitconfig.os
