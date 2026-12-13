@@ -81,3 +81,10 @@ CLAUDE.local.md
 .claude/settings.local.json
 /.gemini/antigravity-cli/settings.local.json
 /.omp/agent/config.local.yml
+
+# Personal live configs kept untracked in yadm (tracked templates mirror them)
+/.omp/agent/models.yml
+/.omp/agent/config.yml
+/.gemini/antigravity-cli/settings.json
+/.claude/settings.json
+/.gitconfig-work
