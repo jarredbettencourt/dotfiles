@@ -30,6 +30,8 @@ contextFiles:
   extra:
     - AGENTS.local.md
 symbolPreset: nerd
+title:
+  icons: boring
 tui:
   vimMode: true
   vimYankToClipboard: true
