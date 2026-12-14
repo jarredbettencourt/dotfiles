@@ -288,16 +288,6 @@ def build_usage_segments(data: dict[str, Any]) -> list[str]:
 
     segments.extend(quota_segments(data))
     cost = data.get("cost") or {}
-    total_usd = cost.get("total_usd")
-    if total_usd is None:
-        total_usd = cost.get("total_cost_usd")
-    if total_usd is not None:
-        prefix = "~$" if cost.get("estimated") else "$"
-        cost_segment = style(f"{prefix}{float(total_usd):.2f}", GREEN)
-        if cost.get("subagent_usd") is not None and float(cost["subagent_usd"]) > 0:
-            cost_segment += style(f" (+${float(cost['subagent_usd']):.2f} sub)", DIM)
-        segments.append(cost_segment)
-
     added = cost.get("total_lines_added")
     removed = cost.get("total_lines_removed")
     if added is not None or removed is not None:
