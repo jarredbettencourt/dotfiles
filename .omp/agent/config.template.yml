@@ -66,6 +66,6 @@ steeringMode: one-at-a-time
 followUpMode: one-at-a-time
 interruptMode: immediate
 stt:
-  enabled: false
+  enabled: true
 bash:
   allowCompoundCommands: false
