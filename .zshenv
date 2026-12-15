@@ -23,6 +23,7 @@ fi
 [[ -d "$HOME/.local/bin" ]] && path=("$HOME/.local/bin" $path)
 [[ -d "$HOME/.opencode/bin" ]] && path=("$HOME/.opencode/bin" $path)
 [[ $OSTYPE == darwin* && -d /opt/homebrew/bin ]] && path=(/opt/homebrew/bin /opt/homebrew/sbin $path)
+[[ -d "$HOME/.cargo/bin" ]] && path=("$HOME/.cargo/bin" $path)
 
 ##### 1Password SSH Agent socket (zero-fork; WSL2 relay starts in .zshrc) #####
 if [[ $OSTYPE == darwin* ]]; then
