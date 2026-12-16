@@ -23,6 +23,9 @@ vim.g.have_nerd_font = true
 -- Source ~/.vim/vimrc so basic editing options stay shared with plain Vim on minimal servers
 vim.cmd 'source ~/.vim/vimrc'
 
+-- Neovim-only options go here (plain Vim can't parse them from vimrc)
+vim.opt.inccommand = 'split' -- Live preview of :s substitutions in a split
+
 -- Cross-platform clipboard: WSL2 -> Windows clipboard; SSH -> built-in OSC 52
 if vim.fn.has 'wsl' == 1 and vim.fn.executable 'clip.exe' == 1 and vim.fn.executable 'win32yank.exe' == 0 then
   vim.g.clipboard = {
