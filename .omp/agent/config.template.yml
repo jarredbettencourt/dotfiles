@@ -17,8 +17,8 @@ input:
   confirmExit: double
 statusLine:
   preset: custom
-  leftSegments: [ model, path, git, pr ]
-  rightSegments: [ usage, context_pct, cache, token_in, token_out ]
+  leftSegments: [ vim, model, mode, path, git, pr, subagents ]
+  rightSegments: [ usage, context_pct, cache, token_in, token_out, cost ]
   segmentOptions:
     model:
       showProvider: true
@@ -39,7 +39,7 @@ tui:
 display:
   cacheMissMarker: true
   usage:
-    items: [ turn.time, turn.tokens ]
+    items: [ turn.time, turn.tokens, turn.cost ]
 startup:
   quiet: false
 secrets:
