@@ -14,6 +14,28 @@ case "$OSTYPE" in
     fi ;;
 esac
 
+# Vi mode
+bindkey -v
+bindkey -M viins '^?' backward-delete-char
+export KEYTIMEOUT=1
+
+# Cursor shape: block in normal mode, beam in insert mode
+autoload -Uz add-zle-hook-widget
+_cursor_shape() {
+  if [[ $KEYMAP == vicmd ]]; then
+    print -n '\e[2 q'
+  else
+    print -n '\e[6 q'
+  fi
+}
+add-zle-hook-widget zle-keymap-select _cursor_shape
+add-zle-hook-widget zle-line-init _cursor_shape
+
+# Edit the current command in $EDITOR with `v` in normal mode
+autoload -Uz edit-command-line
+zle -N edit-command-line
+bindkey -M vicmd v edit-command-line
+
 # Completion (cached for 24h; skip_global_compinit=1 is set in ~/.zshenv)
 for _comp_dir in /opt/homebrew/share/zsh/site-functions /usr/share/zsh/site-functions /usr/share/zsh/vendor-completions; do
   [[ -d "$_comp_dir" ]] && fpath=("$_comp_dir" $fpath)
@@ -55,6 +77,11 @@ setopt PUSHD_SILENT
 
 # Plugins & theme
 [[ -r "$ZDOTDIR/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh" ]] && source "$ZDOTDIR/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
+bindkey -M viins '^F' autosuggest-accept
+if command -v fzf >/dev/null 2>&1; then
+  source <(fzf --zsh) 2>/dev/null
+fi
+bindkey -M viins '^H' backward-kill-word
 [[ -r "$ZDOTDIR/plugins/powerlevel10k/powerlevel10k.zsh-theme" ]] && source "$ZDOTDIR/plugins/powerlevel10k/powerlevel10k.zsh-theme"
 [[ -f "$ZDOTDIR/.p10k.zsh" ]] && source "$ZDOTDIR/.p10k.zsh"
 
