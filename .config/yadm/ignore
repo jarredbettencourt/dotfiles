@@ -44,6 +44,8 @@ CLAUDE.local.md
 /.omp/agent/*
 !/.omp/agent/AGENTS.md
 !/.omp/agent/config.template.yml
+!/.omp/agent/extensions/
+!/.omp/agent/extensions/openrouter-usage.js
 /.claude/*
 !/.claude/CLAUDE.md
 /.cache/
