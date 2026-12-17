@@ -194,10 +194,9 @@ def quota_segments(data: dict[str, Any]) -> list[str]:
             continue
         remaining = max(0.0, 100.0 - float(used_pct))
         part = style(f"{label}:{remaining:.0f}%", remaining_pct_color(remaining))
-        if remaining < 30:
-            countdown = format_reset_countdown(bucket.get("resets_at"))
-            if countdown:
-                part += style(f"({countdown})", DIM)
+        countdown = format_reset_countdown(bucket.get("resets_at"))
+        if countdown:
+            part += style(f"({countdown})", DIM)
         parts.append(part)
     if parts:
         return [" ".join(parts)]
