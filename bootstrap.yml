@@ -100,6 +100,12 @@
       changed_when: false
 
   pre_tasks:
+    - name: Require an unprivileged invoking user
+      assert:
+        that: ansible_facts['user_id'] != 'root'
+        fail_msg: >-
+          Run as your normal user with --ask-become-pass, not through sudo.
+
     - name: Print detected platform
       debug:
         msg: >-
@@ -253,7 +259,8 @@
 
     - name: Download JetBrains Mono Nerd Font (desktop only)
       get_url:
-        url: https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz
+        url: https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/JetBrainsMono.tar.xz
+        checksum: sha256:04d5e8f903693f9dd13e16f867e994834e681eb3c72c0d337a770dcda09010cf
         dest: /tmp/JetBrainsMono.tar.xz
         mode: "0644"
       when:

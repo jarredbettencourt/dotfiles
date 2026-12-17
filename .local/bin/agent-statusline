@@ -120,24 +120,25 @@ def git_info(cwd: str) -> tuple[str, str]:
     if not cwd or not os.path.isdir(cwd):
         return ("", "")
     try:
-        branch_res = subprocess.run(
-            ["git", "-C", cwd, "rev-parse", "--abbrev-ref", "HEAD"],
-            capture_output=True,
-            text=True,
-            timeout=0.3,
-            check=False,
-        )
-        if branch_res.returncode != 0:
-            return ("", "")
         status_res = subprocess.run(
-            ["git", "-C", cwd, "status", "--porcelain", "--ignore-submodules", "-uno"],
+            ["git", "-C", cwd, "status", "--porcelain=v2", "--branch", "--ignore-submodules", "-uno"],
             capture_output=True,
             text=True,
             timeout=0.3,
             check=False,
         )
-        dirty = "*" if status_res.returncode == 0 and status_res.stdout.strip() else ""
-        return (branch_res.stdout.strip(), dirty)
+        if status_res.returncode != 0:
+            return ("", "")
+        branch = ""
+        dirty = ""
+        for line in status_res.stdout.splitlines():
+            if line.startswith("# branch.head "):
+                branch = line.removeprefix("# branch.head ")
+                if branch == "(detached)":
+                    branch = "HEAD"
+            elif line and not line.startswith("#"):
+                dirty = "*"
+        return (branch, dirty)
     except (OSError, subprocess.TimeoutExpired):
         return ("", "")
 

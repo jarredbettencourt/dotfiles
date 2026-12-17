@@ -66,6 +66,7 @@ setopt appendhistory
 setopt sharehistory
 setopt extendedhistory
 setopt histignorealldups
+setopt hist_ignore_space
 
 # Directory stack (backs `d` and `1`..`9` aliases)
 setopt AUTO_PUSHD

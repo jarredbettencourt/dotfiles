@@ -32,7 +32,7 @@
 
 [diff]
     tool = vimdiff
-    renames = copies       # Enables detection of file renames as copies
+    renames = true         # Detect renames without expensive copy detection
     algorithm = histogram
     colorMoved = default
 
