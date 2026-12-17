@@ -8,13 +8,20 @@ function Ensure-WingetPackage {
         [Parameter(Mandatory = $true)][string]$Id
     )
     $installed = winget list --id $Id --exact --accept-source-agreements 2>$null | Select-String -SimpleMatch $Id
+    if ($LASTEXITCODE -ne 0) {
+        throw "winget list failed for $Id (exit code $LASTEXITCODE)."
+    }
     if ($installed) {
         Write-Host "[OK] $Id already installed" -ForegroundColor Green
         return
     }
     Write-Host "[..] Installing $Id via winget..." -ForegroundColor Cyan
     winget install --id $Id --exact --accept-package-agreements --accept-source-agreements
+    if ($LASTEXITCODE -ne 0) {
+        throw "winget install failed for $Id (exit code $LASTEXITCODE)."
+    }
 }
+
 
 if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
     throw "winget not found. Install 'App Installer' from the Microsoft Store first."

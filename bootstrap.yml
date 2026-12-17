@@ -16,7 +16,7 @@
     target_home: "{{ ansible_facts['user_dir'] if (lookup('env', 'SUDO_USER') == '') else ('/home/' + lookup('env', 'SUDO_USER')) }}"
     is_wsl: "{{ 'microsoft' in (ansible_facts['kernel'] | lower) }}"
     install_desktop: "{{ not is_wsl }}"
-    dotfiles_repo: "https://github.com/jarredbettencourt/dotfiles.git"
+    dotfiles_repo: "git@github.com:jarredbettencourt/dotfiles.git"
 
     common_cli_fedora:
       - curl
@@ -56,6 +56,7 @@
     common_cli_ubuntu:
       - build-essential
       - curl
+      - fastfetch
       - fd-find
       - fzf
       - git
@@ -161,7 +162,7 @@
         state: present
       loop:
         - ppa:zhangsongcui3371/fastfetch
-        - ppa:neovim-ppa/unstable
+        - ppa:neovim-ppa/stable
       when:
         - ansible_facts['distribution'] == 'Ubuntu'
         - ansible_facts['distribution_version'] is version('26.04', '<')
@@ -193,6 +194,16 @@
       when:
         - ansible_facts['os_family'] == 'Debian'
         - install_desktop | bool
+
+    - name: Check installed fzf version
+      command: fzf --version
+      register: fzf_version
+      changed_when: false
+
+    - name: Require fzf 0.48 or newer
+      assert:
+        that: fzf_version.stdout.split()[0] is version('0.48.0', '>=')
+        fail_msg: "fzf >= 0.48.0 is required for Zsh integration. Install a newer fzf and rerun bootstrap."
 
     - name: Ubuntu/Debian - ensure ~/.local/bin exists
       file:

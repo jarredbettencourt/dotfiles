@@ -7,10 +7,12 @@
     editor = nvim
     autocrlf = input
     excludesfile = ~/.gitignore_global
-    # I'd probably include this if it wouldn't cause merge conflicts
-    whitespace = fix       # Fixes whitespace errors on commit
+    whitespace = trailing-space,space-before-tab # Highlight common whitespace errors
     fileMode = true       # Track file mode changes
     pager = delta
+
+[apply]
+    whitespace = fix      # Fix whitespace errors when applying patches
 
 [init]
     defaultBranch = main
@@ -62,9 +64,10 @@
     template = ~/.gitmessage
 
 [status]
-    showUntrackedFiles = all
+    showUntrackedFiles = normal
 
 [alias]
+
     co = checkout
     br = branch
     ci = commit

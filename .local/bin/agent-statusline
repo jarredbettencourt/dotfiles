@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -24,6 +25,7 @@ YELLOW = "\x1b[33m"
 BLUE = "\x1b[34m"
 MAGENTA = "\x1b[35m"
 CYAN = "\x1b[36m"
+GIT_CACHE_TTL_SECONDS = 2.0
 
 
 def style(text: str, *codes: str) -> str:
@@ -119,6 +121,19 @@ def format_duration(milliseconds: int | float) -> str:
 def git_info(cwd: str) -> tuple[str, str]:
     if not cwd or not os.path.isdir(cwd):
         return ("", "")
+
+    cache_dir = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "agent-statusline"
+    cache_key = hashlib.sha256(os.fsencode(cwd)).hexdigest()
+    cache_file = cache_dir / f"git-{cache_key}.json"
+    try:
+        if time.time() - cache_file.stat().st_mtime < GIT_CACHE_TTL_SECONDS:
+            cached = json.loads(cache_file.read_text(encoding="utf-8"))
+            if isinstance(cached, list) and len(cached) == 2 and all(isinstance(part, str) for part in cached):
+                return (cached[0], cached[1])
+    except (OSError, ValueError):
+        pass
+
+    result = ("", "")
     try:
         status_res = subprocess.run(
             ["git", "-C", cwd, "status", "--porcelain=v2", "--branch", "--ignore-submodules", "-uno"],
@@ -127,20 +142,28 @@ def git_info(cwd: str) -> tuple[str, str]:
             timeout=0.3,
             check=False,
         )
-        if status_res.returncode != 0:
-            return ("", "")
-        branch = ""
-        dirty = ""
-        for line in status_res.stdout.splitlines():
-            if line.startswith("# branch.head "):
-                branch = line.removeprefix("# branch.head ")
-                if branch == "(detached)":
-                    branch = "HEAD"
-            elif line and not line.startswith("#"):
-                dirty = "*"
-        return (branch, dirty)
+        if status_res.returncode == 0:
+            branch = ""
+            dirty = ""
+            for line in status_res.stdout.splitlines():
+                if line.startswith("# branch.head "):
+                    branch = line.removeprefix("# branch.head ")
+                    if branch == "(detached)":
+                        branch = "HEAD"
+                elif line and not line.startswith("#"):
+                    dirty = "*"
+            result = (branch, dirty)
     except (OSError, subprocess.TimeoutExpired):
-        return ("", "")
+        pass
+
+    try:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        temp_file = cache_file.with_suffix(f".{os.getpid()}.tmp")
+        temp_file.write_text(json.dumps(result), encoding="utf-8")
+        temp_file.replace(cache_file)
+    except OSError:
+        pass
+    return result
 
 
 def extract_vcs(data: dict[str, Any], cwd: str) -> str:
