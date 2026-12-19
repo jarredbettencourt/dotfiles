@@ -1,7 +1,4 @@
-# Manual prerequisites before running:
-#   Run: ansible-playbook ~/bootstrap.yml --ask-become-pass
-#      (Headless/server override: -e install_desktop=false)
-#      (Full OS upgrade opt-in:   --tags upgrade)
+# Linux provisioning invoked by `yadm bootstrap`. Full upgrades are opt-in.
 - name: Bootstrap a new Linux / WSL2 machine
   hosts: localhost
   connection: local
@@ -11,9 +8,7 @@
   vars:
     target_user: "{{ lookup('env', 'SUDO_USER') | default(ansible_facts['user_id'], true) }}"
     target_home: "{{ ansible_facts['user_dir'] if (lookup('env', 'SUDO_USER') == '') else ('/home/' + lookup('env', 'SUDO_USER')) }}"
-    is_wsl: "{{ 'microsoft' in (ansible_facts['kernel'] | lower) }}"
     install_desktop: "{{ not is_wsl }}"
-    dotfiles_repo: "https://github.com/jarredbettencourt/dotfiles.git"
 
     betterleaks_version: "2.0.3"
     betterleaks_arch: "{{ {'x86_64': 'x64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}"
@@ -39,7 +34,6 @@
       - unzip
       - vim
       - wget
-      - yadm
       - zsh
 
     desktop_gui_fedora:
@@ -73,7 +67,6 @@
       - unzip
       - vim
       - wget
-      - yadm
       - zsh
 
     wsl_cli_ubuntu:
@@ -102,6 +95,10 @@
       changed_when: false
 
   pre_tasks:
+    - name: Require platform selection from yadm bootstrap
+      assert:
+        that: is_wsl is defined
+        fail_msg: "Run yadm bootstrap to select the platform."
     - name: Require an unprivileged invoking user
       assert:
         that: ansible_facts['user_id'] != 'root'
@@ -272,24 +269,6 @@
       changed_when: "'Generating locales' in locale_gen_result.stdout"
       when: ansible_facts['os_family'] == 'Debian'
 
-    # ---- Dotfiles & shallow submodules ----
-    - name: Clone dotfiles with yadm
-      command: "yadm clone --no-bootstrap {{ dotfiles_repo }}"
-      args:
-        creates: "{{ target_home }}/.local/share/yadm/repo.git"
-
-    - name: Configure yadm-only exclusions and secret scanning
-      command: "yadm gitconfig {{ item.key }} {{ item.value }}"
-      loop:
-        - { key: core.excludesFile, value: '~/.config/yadm/ignore' }
-        - { key: core.hooksPath, value: '~/.config/yadm/hooks' }
-      changed_when: false
-
-    - name: Initialize yadm submodules (shallow)
-      command: yadm submodule update --init --recursive --depth 1
-      register: submodule_result
-      changed_when: submodule_result.stdout != ''
-
     # ---- Desktop-only Flatpak & Nerd Fonts ----
     - name: Add Flathub remote if missing (desktop only)
       become: true
@@ -351,12 +330,6 @@
           when: font_tmp.path is defined
 
     # ---- User shell & permissions ----
-    - name: Ensure strict SSH directory permissions
-      file:
-        path: "{{ target_home }}/.ssh"
-        state: directory
-        mode: "0700"
-
     - name: Set default login shell to zsh for target user
       become: true
       user:

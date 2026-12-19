@@ -24,6 +24,7 @@ if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
     throw "winget not found. Install 'App Installer' from the Microsoft Store first."
 }
 
+Ensure-WingetPackage -Id "AgileBits.1Password"
 Ensure-WingetPackage -Id "DEVCOM.JetBrainsMonoNerdFont"
 
 # Set JetBrainsMono Nerd Font in Windows Terminal (Stable & Preview if present)
@@ -69,4 +70,4 @@ foreach ($wtSettings in $wtCandidates) {
     Write-Host "[OK] Updated Windows Terminal font -> JetBrainsMono Nerd Font ($wtSettings)" -ForegroundColor Green
 }
 
-Write-Host "`nDone!" -ForegroundColor Green
+Write-Host "`nSign in to 1Password and enable Settings > Developer > Use the SSH agent." -ForegroundColor Green

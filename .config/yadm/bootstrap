@@ -4,34 +4,25 @@
 set -euo pipefail
 
 OS="$(uname -s)"
-IS_WSL=0
-if [[ "$OS" == "Linux" ]] && { [[ -n "${WSL_INTEROP:-}" ]] || [[ -r /proc/sys/fs/binfmt_misc/WSLInterop ]]; }; then
-  IS_WSL=1
+IS_WSL=false
+if [[ "$OS" == Linux && ( -n ${WSL_INTEROP:-} || -r /proc/sys/fs/binfmt_misc/WSLInterop || $(uname -r) == *[Mm]icrosoft* ) ]]; then
+  IS_WSL=true
 fi
 
 echo "==> Bootstrapping dotfiles (OS=$OS, WSL=$IS_WSL)"
 
 # 1. Ensure strict permissions on sensitive directories
-mkdir -p -m 700 "$HOME/.ssh"
+(umask 077; mkdir -p "$HOME/.ssh")
 chmod 700 "$HOME/.ssh"
 
-# 2. Initialize yadm submodules shallowly (keeps repo.git compact)
-if command -v yadm >/dev/null 2>&1; then
-  echo "==> Updating yadm submodules (shallow)"
-  yadm submodule update --init --recursive --depth 1
-
-  # Keep yadm-only home-directory ignores separate from ~/.gitignore_global
-  if [[ -f "$HOME/.config/yadm/ignore" ]]; then
-    yadm gitconfig core.excludesFile '~/.config/yadm/ignore'
-  fi
-
-  # Tag WSL class automatically so ##class.wsl alternates apply via `yadm alt`
-  if (( IS_WSL )); then
-    yadm config local.class wsl
-  fi
-  yadm alt
-  yadm gitconfig core.hooksPath '~/.config/yadm/hooks'
+# Configure the home repository before fetching plugins or installing packages.
+yadm gitconfig core.excludesFile "$HOME/.config/yadm/ignore"
+yadm gitconfig core.hooksPath "$HOME/.config/yadm/hooks"
+if [[ "$IS_WSL" == true ]]; then
+  yadm config local.class wsl
 fi
+yadm alt
+yadm submodule update --init --recursive --depth 1
 
 # 3. Platform package bootstrap
 case "$OS" in
@@ -43,23 +34,26 @@ case "$OS" in
       echo "==> Installing Homebrew packages from Brewfile"
       brew bundle --file="$HOME/.config/yadm/Brewfile"
     else
-      echo "WARN: Homebrew not found. Install from https://brew.sh then re-run 'yadm bootstrap'."
+      echo "Homebrew and ~/.config/yadm/Brewfile are required. Re-run 'yadm bootstrap' after setup." >&2
+      exit 1
     fi
     ;;
   Linux)
-    if command -v ansible-playbook >/dev/null 2>&1 && [[ -f "$HOME/bootstrap.yml" ]]; then
-      if [[ -t 0 ]]; then
-        echo "==> Running Ansible playbook ~/bootstrap.yml"
-        ansible-playbook "$HOME/bootstrap.yml" --ask-become-pass
-      else
-        echo "INFO: Non-interactive shell; run manually: ansible-playbook ~/bootstrap.yml --ask-become-pass"
-      fi
-    else
-      echo "INFO: ansible-playbook not installed; install Ansible and run: ansible-playbook ~/bootstrap.yml --ask-become-pass"
+    if ! command -v ansible-playbook >/dev/null 2>&1; then
+      echo "Install Ansible and re-run 'yadm bootstrap'." >&2
+      exit 1
     fi
+    args=(-e "{\"is_wsl\":$IS_WSL}")
+    if [[ ${YADM_HEADLESS:-0} == 1 ]]; then
+      args+=(-e install_desktop=false)
+    fi
+    if [[ -t 0 ]]; then
+      args+=(--ask-become-pass)
+    fi
+    ansible-playbook "$HOME/bootstrap.yml" "${args[@]}"
 
-    if (( IS_WSL )) && [[ -f "$HOME/.config/yadm/windows-setup.ps1" ]]; then
-      echo "INFO: On a new Windows host, install JetBrainsMono Nerd Font via:"
+    if [[ "$IS_WSL" == true && -f "$HOME/.config/yadm/windows-setup.ps1" ]]; then
+      echo "INFO: On a new Windows host, install 1Password and JetBrainsMono Nerd Font via:"
       echo "      powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"\$(wslpath -w \"\$HOME/.config/yadm/windows-setup.ps1\")\""
     fi
     ;;
