@@ -15,6 +15,12 @@
     install_desktop: "{{ not is_wsl }}"
     dotfiles_repo: "https://github.com/jarredbettencourt/dotfiles.git"
 
+    betterleaks_version: "2.0.3"
+    betterleaks_arch: "{{ {'x86_64': 'x64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}"
+    betterleaks_sha256:
+      x64: "08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac"
+      arm64: "8790663ed57553f56aa8b750773c745fc900a5bf88055a224317fea37f096927"
+
     common_cli_fedora:
       - curl
       - fastfetch
@@ -190,6 +196,50 @@
         - ansible_facts['os_family'] == 'Debian'
         - install_desktop | bool
 
+    - name: Check system Betterleaks version
+      command: /usr/local/bin/betterleaks --version
+      register: scanner
+      changed_when: false
+      failed_when: false
+
+    - name: Install Betterleaks for Linux and WSL2
+      when: scanner.rc != 0 or betterleaks_version not in scanner.stdout.split()
+      become: true
+      block:
+        - name: Create private scanner download directory
+          tempfile:
+            state: directory
+          register: scanner_tmp
+
+        - name: Download verified Betterleaks release
+          get_url:
+            url: "https://github.com/betterleaks/betterleaks/releases/download/v{{ betterleaks_version }}/betterleaks_{{ betterleaks_version }}_linux_{{ betterleaks_arch }}.tar.gz"
+            checksum: "sha256:{{ betterleaks_sha256[betterleaks_arch] }}"
+            dest: "{{ scanner_tmp.path }}/betterleaks.tar.gz"
+            mode: "0600"
+
+        - name: Extract only the scanner binary
+          unarchive:
+            src: "{{ scanner_tmp.path }}/betterleaks.tar.gz"
+            dest: "{{ scanner_tmp.path }}"
+            include: [betterleaks]
+            remote_src: true
+
+        - name: Install Betterleaks on PATH
+          copy:
+            src: "{{ scanner_tmp.path }}/betterleaks"
+            dest: /usr/local/bin/betterleaks
+            remote_src: true
+            owner: root
+            group: root
+            mode: "0755"
+      always:
+        - name: Remove scanner download directory
+          file:
+            path: "{{ scanner_tmp.path }}"
+            state: absent
+          when: scanner_tmp.path is defined
+
     - name: Check installed fzf version
       command: fzf --version
       register: fzf_version
@@ -319,5 +369,4 @@
           Bootstrap completed for {{ target_user }} ({{ 'WSL2' if is_wsl else 'Linux' }}).
 
           Manual tasks:
-          - Install Gitleaks before committing with yadm
           - Open nvim once to install plugins

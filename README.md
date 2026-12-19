@@ -21,6 +21,6 @@ Keep SSH keys and host aliases in `~/.ssh/`. Set your own Git name, email and op
 
 ## Publishing changes
 
-Bootstrap configures a yadm-only pre-commit hook. Install [Gitleaks](https://github.com/gitleaks/gitleaks) v8.19 or newer before committing (included in the Brewfile). The hook checks staged changes, not every file in your home directory.
+Bootstrap configures a yadm-only pre-commit hook and installs [Betterleaks](https://github.com/betterleaks/betterleaks) v2 through Homebrew on macOS or a checksum-verified Linux release on x86-64 and ARM64 (including WSL2). The hook requires `betterleaks` on your PATH. It scans staged text additions, not your home directory. Findings are redacted and provider validation and analysis are disabled.
 
 Stage individual paths, never the whole home directory. Review `yadm diff --cached` for private information even when the scanner passes. Keep local yadm settings in `~/.config/yadm/config`.

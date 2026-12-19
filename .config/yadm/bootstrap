@@ -65,7 +65,7 @@ case "$OS" in
     ;;
 esac
 
-if ! command -v gitleaks >/dev/null 2>&1; then
-  echo "Install Gitleaks v8.19+ before committing with yadm." >&2
+if ! command -v betterleaks >/dev/null 2>&1; then
+  echo "Install Betterleaks v2 before committing with yadm." >&2
 fi
 echo "==> Done! Open nvim once to install plugins."
