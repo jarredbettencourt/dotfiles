@@ -8,8 +8,24 @@
 !.env.template
 *.pem
 *.key
-id_rsa
-id_ed25519
+/.ssh/
+/.aws/
+/.kube/
+/.docker/
+/.gnupg/
+/.1password/
+/.config/gh/
+/.config/gcloud/
+/.config/git/credentials
+/.config/git/work-ssh-agent
+/.local/share/yadm/
+/.config/yadm/config
+/.local/state/
+/.netrc
+/.npmrc
+/.git-credentials
+/.gitconfig.os
+/.config/git/personal-ssh-agent
 *.p12
 *.pfx
 

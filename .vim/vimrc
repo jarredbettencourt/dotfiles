@@ -33,7 +33,11 @@ set expandtab
 
 " Persistent undo (Neovim uses stdpath('state')/undo; keep plain Vim out of cwd)
 if !has('nvim')
-  let s:undodir = (empty($XDG_STATE_HOME) ? expand('~/.local/state') : $XDG_STATE_HOME) . '/vim/undo'
+  let s:state = (empty($XDG_STATE_HOME) ? expand('~/.local/state') : $XDG_STATE_HOME) . '/vim'
+  if isdirectory(s:state) && filewritable(s:state) != 2
+    let s:state .= '-' . $USER
+  endif
+  let s:undodir = s:state . '/undo'
   if !isdirectory(s:undodir)
     call mkdir(s:undodir, 'p', 0700)
   endif
@@ -68,10 +72,16 @@ au BufNewFile,BufRead *.j2 set filetype=html
 " Better completion experience
 set completeopt=menu,menuone,noselect
 
-" Disable backup, swap, and writebackup files
-set noswapfile
-set nobackup
-set nowritebackup
+" Keep crash recovery and temporary write backups out of project directories.
+if has('nvim')
+  let s:state = stdpath('state')
+endif
+for s:dir in ['swap', 'backup']
+  call mkdir(s:state . '/' . s:dir, 'p', 0700)
+endfor
+let &directory = s:state . '/swap//'
+let &backupdir = s:state . '/backup//'
+set swapfile nobackup writebackup
 
 " Enable 24-bit colors in terminal
 set termguicolors

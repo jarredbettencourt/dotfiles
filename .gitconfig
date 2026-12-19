@@ -1,7 +1,6 @@
 [user]
     name = Jarred Bettencourt
     email = jarredbettencourt@gmail.com
-    signingkey = ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGcR2R5uxnne0A75bcn6aL49FdtSy3UmqE4x0zfLIDzo
 
 [core]
     editor = nvim
@@ -55,12 +54,8 @@
 [help]
     autocorrect = prompt
 
-[tag]
-    gpgSign = true
-
 [commit]
     verbose = true
-    gpgsign = true
     template = ~/.gitmessage
 
 [status]

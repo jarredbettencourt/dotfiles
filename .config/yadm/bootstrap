@@ -12,8 +12,8 @@ fi
 echo "==> Bootstrapping dotfiles (OS=$OS, WSL=$IS_WSL)"
 
 # 1. Ensure strict permissions on sensitive directories
-mkdir -p -m 700 "$HOME/.ssh" "$HOME/.1password"
-chmod 700 "$HOME/.ssh" "$HOME/.1password"
+mkdir -p -m 700 "$HOME/.ssh"
+chmod 700 "$HOME/.ssh"
 
 # 2. Initialize yadm submodules shallowly (keeps repo.git compact)
 if command -v yadm >/dev/null 2>&1; then
@@ -30,6 +30,7 @@ if command -v yadm >/dev/null 2>&1; then
     yadm config local.class wsl
   fi
   yadm alt
+  yadm gitconfig core.hooksPath '~/.config/yadm/hooks'
 fi
 
 # 3. Platform package bootstrap
@@ -57,21 +58,14 @@ case "$OS" in
       echo "INFO: ansible-playbook not installed; install Ansible and run: ansible-playbook ~/bootstrap.yml --ask-become-pass"
     fi
 
-    # Enable systemd --user 1Password SSH relay on WSL2 when systemd is active
-    if (( IS_WSL )) && command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
-      systemctl --user mask --now ssh-agent.socket 2>/dev/null || true
-      if [[ -f "$HOME/.config/systemd/user/1password-ssh-agent.service" ]]; then
-        echo "==> Enabling 1password-ssh-agent.service (systemd --user)"
-        systemctl --user daemon-reload
-        systemctl --user enable --now 1password-ssh-agent.service
-      fi
-    fi
-
     if (( IS_WSL )) && [[ -f "$HOME/.config/yadm/windows-setup.ps1" ]]; then
-      echo "INFO: On a new Windows host, install 1Password, npiperelay, and JetBrainsMono Nerd Font via:"
+      echo "INFO: On a new Windows host, install JetBrainsMono Nerd Font via:"
       echo "      powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"\$(wslpath -w \"\$HOME/.config/yadm/windows-setup.ps1\")\""
     fi
     ;;
 esac
 
-echo "==> Done! Open nvim once for lazy.nvim plugins, and press Ctrl-a I in tmux for TPM plugins."
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "Install Gitleaks v8.19+ before committing with yadm." >&2
+fi
+echo "==> Done! Open nvim once to install plugins."

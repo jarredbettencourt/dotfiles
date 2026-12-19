@@ -95,8 +95,6 @@ alias l='ls -CF'
 # Add an "alert" alias for long running commands.  Use like so:
 #   sleep 10; alert
 alias alert='notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo error)" "$(history|tail -n1|sed -e '\''s/^\s*[0-9]\+\s*//;s/[;&|]\s*alert$//'\'')"'
-# Disabled in favor of 1Password SSH agent:
-# command -v keychain >/dev/null 2>&1 && eval "$(keychain --eval --quiet id_ed25519)"
 
 # Alias definitions.
 # You may want to put all your additions into a separate file like
@@ -119,13 +117,3 @@ if ! shopt -oq posix; then
 fi
 
 export GPG_TTY="$(tty 2>/dev/null)"
-
-# 1Password SSH agent bridge (WSL2 -> Windows named pipe)
-if [ -n "${WSL_INTEROP:-}" ] || [ -r /proc/sys/fs/binfmt_misc/WSLInterop ]; then
-  export SSH_AUTH_SOCK="$HOME/.1password/agent.sock"
-  if command -v socat >/dev/null 2>&1 && ! ss -lnx 2>/dev/null | grep -Fq "${HOME}/.1password/agent.sock"; then
-    if [ -x "$HOME/.local/bin/1password-ssh-relay" ]; then
-      (setsid "$HOME/.local/bin/1password-ssh-relay" >/dev/null 2>&1 &)
-    fi
-  fi
-fi
