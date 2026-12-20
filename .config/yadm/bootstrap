@@ -21,6 +21,7 @@ yadm gitconfig core.hooksPath "$HOME/.config/yadm/hooks"
 if [[ "$IS_WSL" == true ]]; then
   yadm config local.class wsl
 fi
+cd "$HOME"
 yadm alt
 yadm submodule update --init --recursive --depth 1
 
