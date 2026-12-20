@@ -79,8 +79,14 @@ setopt PUSHD_SILENT
 # Plugins & theme
 [[ -r "$ZDOTDIR/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh" ]] && source "$ZDOTDIR/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
 bindkey -M viins '^F' autosuggest-accept
-if command -v fzf >/dev/null 2>&1; then
-  source <(fzf --zsh) 2>/dev/null
+if (( $+commands[fzf] )); then
+  _fzf_cache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/fzf.zsh"
+  if [[ ! -r "$_fzf_cache" || "$commands[fzf]" -nt "$_fzf_cache" ]]; then
+    mkdir -p "${_fzf_cache:h}"
+    fzf --zsh >| "$_fzf_cache" 2>/dev/null || rm -f "$_fzf_cache"
+  fi
+  [[ -r "$_fzf_cache" ]] && source "$_fzf_cache"
+  unset _fzf_cache
 fi
 bindkey -M viins '^H' backward-kill-word
 [[ -r "$ZDOTDIR/plugins/powerlevel10k/powerlevel10k.zsh-theme" ]] && source "$ZDOTDIR/plugins/powerlevel10k/powerlevel10k.zsh-theme"
