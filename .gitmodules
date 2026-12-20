@@ -14,18 +14,3 @@
 	path = .config/tmux/plugins/tpm
 	url = https://github.com/tmux-plugins/tpm.git
 	shallow = true
-[submodule ".config/tmux/plugins/tmux-sensible"]
-	path = .config/tmux/plugins/tmux-sensible
-	url = https://github.com/tmux-plugins/tmux-sensible.git
-[submodule ".config/tmux/plugins/tmux-powerline"]
-	path = .config/tmux/plugins/tmux-powerline
-	url = https://github.com/erikw/tmux-powerline.git
-[submodule ".config/tmux/plugins/tmux-resurrect"]
-	path = .config/tmux/plugins/tmux-resurrect
-	url = https://github.com/tmux-plugins/tmux-resurrect.git
-[submodule ".config/tmux/plugins/tmux-continuum"]
-	path = .config/tmux/plugins/tmux-continuum
-	url = https://github.com/tmux-plugins/tmux-continuum.git
-[submodule ".config/tmux/plugins/tmux-yank"]
-	path = .config/tmux/plugins/tmux-yank
-	url = https://github.com/tmux-plugins/tmux-yank.git

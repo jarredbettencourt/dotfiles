@@ -60,6 +60,8 @@ CLAUDE.local.md
 /.gitconfig.local
 
 # Runtime state of local tools (tracked templates/symlinks negated below)
+/.config/tmux/plugins/*
+!/.config/tmux/plugins/tpm
 /.gemini/antigravity-cli/*
 !/.gemini/antigravity-cli/settings.template.json
 /.omp/agent/*
