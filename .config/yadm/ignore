@@ -66,6 +66,7 @@ CLAUDE.local.md
 !/.gemini/antigravity-cli/settings.template.json
 /.omp/agent/*
 !/.omp/agent/AGENTS.md
+!/.omp/agent/skills
 !/.omp/agent/config.template.yml
 !/.omp/agent/extensions/
 !/.omp/agent/extensions/openrouter-usage.js
