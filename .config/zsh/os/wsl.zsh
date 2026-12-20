@@ -14,18 +14,15 @@ if [[ ":$PATH:" != *"/Microsoft VS Code/bin:"* ]]; then
   unset _vscode_cache _vscode_dir
 fi
 
-# Colors (populates $LS_COLORS in fresh login Zsh sessions)
-if [[ -z "${LS_COLORS:-}" ]] && command -v dircolors >/dev/null 2>&1; then
-  if [[ -r "$HOME/.dircolors" ]]; then
-    eval "$(dircolors -b "$HOME/.dircolors")"
-  else
-    eval "$(dircolors -b)"
-  fi
-fi
-
 # Browser opener via wslu (install: sudo apt install wslu)
 if [[ -z "${BROWSER:-}" && -x /usr/bin/wslview ]]; then
   export BROWSER=/usr/bin/wslview
+fi
+
+# WSLg PulseAudio server so agy voice dictation (/voice dictate) finds parec
+# Binaries extracted to ~/.local/opt/pulseaudio-utils, symlinked into ~/.local/bin
+if [[ -z "${PULSE_SERVER:-}" && -S /mnt/wslg/PulseServer ]]; then
+  export PULSE_SERVER=unix:/mnt/wslg/PulseServer
 fi
 
 # Portable clipboard aliases matching macOS pbcopy/pbpaste
