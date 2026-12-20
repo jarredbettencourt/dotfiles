@@ -19,8 +19,11 @@ else
     export LANG="${LANG:-C.UTF-8}"
 fi
 
-[[ -d "$HOME/bin" ]] && path=("$HOME/bin" $path)
-[[ -d "$HOME/.local/bin" ]] && path=("$HOME/.local/bin" $path)
-[[ -d "$HOME/.opencode/bin" ]] && path=("$HOME/.opencode/bin" $path)
-[[ $OSTYPE == darwin* && -d /opt/homebrew/bin ]] && path=(/opt/homebrew/bin /opt/homebrew/sbin $path)
-[[ -d "$HOME/.cargo/bin" ]] && path=("$HOME/.cargo/bin" $path)
+typeset -a _prepend_path=()
+[[ -d "$HOME/bin" ]] && _prepend_path+=("$HOME/bin")
+[[ -d "$HOME/.local/bin" ]] && _prepend_path+=("$HOME/.local/bin")
+[[ -d "$HOME/.opencode/bin" ]] && _prepend_path+=("$HOME/.opencode/bin")
+[[ $OSTYPE == darwin* && -d /opt/homebrew/bin ]] && _prepend_path+=(/opt/homebrew/bin /opt/homebrew/sbin)
+[[ -d "$HOME/.cargo/bin" ]] && _prepend_path+=("$HOME/.cargo/bin")
+path=($_prepend_path $path)
+unset _prepend_path

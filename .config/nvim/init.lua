@@ -27,17 +27,20 @@ vim.cmd 'source ~/.vim/vimrc'
 vim.opt.inccommand = 'split' -- Live preview of :s substitutions in a split
 
 -- Cross-platform clipboard: WSL2 -> Windows clipboard; SSH -> built-in OSC 52
-if vim.fn.has 'wsl' == 1 and vim.fn.executable 'clip.exe' == 1 and vim.fn.executable 'win32yank.exe' == 0 then
-  vim.g.clipboard = {
-    name = 'WslClipboard',
-    copy = { ['+'] = 'clip.exe', ['*'] = 'clip.exe' },
-    paste = {
-      ['+'] = 'powershell.exe -NoLogo -NoProfile -c [Console]::Out.Write($(Get-Clipboard -Raw).tostring().replace("`r", ""))',
-      ['*'] = 'powershell.exe -NoLogo -NoProfile -c [Console]::Out.Write($(Get-Clipboard -Raw).tostring().replace("`r", ""))',
-    },
-    cache_enabled = 0,
-  }
-elseif vim.env.SSH_TTY ~= nil and vim.fn.has 'nvim-0.10' == 1 then
+if vim.fn.has 'wsl' == 1 and vim.fn.executable 'win32yank.exe' == 0 then
+  local clip = vim.fn.executable 'clip.exe' == 1 and 'clip.exe' or '/mnt/c/WINDOWS/system32/clip.exe'
+  local ps = vim.fn.executable 'powershell.exe' == 1 and 'powershell.exe' or '/mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0/powershell.exe'
+  if vim.fn.executable(clip) == 1 and vim.fn.executable(ps) == 1 then
+    local ps_paste = { ps, '-NoLogo', '-NoProfile', '-c', 'if ($c = Get-Clipboard -Raw) { [Console]::Out.Write($c.Replace("`r", "")) }' }
+    vim.g.clipboard = {
+      name = 'WslClipboard',
+      copy = { ['+'] = { clip }, ['*'] = { clip } },
+      paste = { ['+'] = ps_paste, ['*'] = ps_paste },
+      cache_enabled = 0,
+    }
+  end
+end
+if vim.g.clipboard == nil and vim.env.SSH_TTY ~= nil and vim.fn.has 'nvim-0.10' == 1 then
   vim.g.clipboard = 'osc52'
 end
 
