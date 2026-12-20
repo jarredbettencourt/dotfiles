@@ -1,8 +1,37 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
 if ! command -v betterleaks >/dev/null 2>&1; then
     echo 'Install Betterleaks v2 before committing dotfiles.' >&2
     exit 1
 fi
+
+while IFS= read -r -d '' path; do
+    # Block accidental force-adds of private keys or .env files
+    case "$path" in
+        *.pem|*.key|*.p12|*.pfx|.ssh/id_*|*/.ssh/id_*|.env|.env.*)
+            case "$path" in
+                *.pub|.env.example|.env.template) ;;
+                *)
+                    echo "Refusing to commit sensitive path: $path" >&2
+                    exit 1
+                    ;;
+            esac
+            ;;
+    esac
+
+    # Syntax-check staged Zsh and Bash files
+    case "$path" in
+        .zshenv|.config/zsh/.zshenv|.config/zsh/.zshrc|.config/zsh/.zsh_aliases|.config/zsh/*.zsh|.config/zsh/*/*.zsh)
+            if command -v zsh >/dev/null 2>&1; then
+                git show ":$path" | zsh -n
+            fi
+            ;;
+        .bashrc|.config/yadm/bootstrap|.config/yadm/hooks/*|*.sh)
+            git show ":$path" | bash -n
+            ;;
+    esac
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
 git diff --cached --no-color --no-ext-diff --no-textconv --no-renames -- |
     betterleaks stdin --git-diff --redact --no-banner --validate=false --analyze=false
