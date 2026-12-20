@@ -20,7 +20,5 @@ brew "yadm"
 brew "zsh"
 
 # Optional GUI apps & fonts
-cask "1password"
-cask "1password-cli"
 cask "font-jetbrains-mono-nerd-font"
 cask "kitty"

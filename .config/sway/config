@@ -280,7 +280,7 @@ bindsym $mod+r mode "resize"
 bar {
      swaybar_command waybar
 }
-# SSH agent is managed by 1Password (removed broken `exec_always eval "$(ssh-agent -s)"` reload leak)
+# SSH agent is managed externally (removed broken `exec_always eval "$(ssh-agent -s)"` reload leak)
 exec mako
 
 include /etc/sway/config.d/*

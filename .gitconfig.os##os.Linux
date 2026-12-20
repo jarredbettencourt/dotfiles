@@ -5,9 +5,3 @@
 #     helper = manager
 #     useHttpPath = true
 #     credentialStore = secretservice
-
-# Optional: switch to 1Password SSH commit signing on Linux:
-# [gpg]
-#     format = ssh
-# [gpg "ssh"]
-#     program = /opt/1Password/op-ssh-sign

@@ -53,7 +53,7 @@ case "$OS" in
     ansible-playbook "$HOME/bootstrap.yml" "${args[@]}"
 
     if [[ "$IS_WSL" == true && -f "$HOME/.config/yadm/windows-setup.ps1" ]]; then
-      echo "INFO: On a new Windows host, install 1Password and JetBrainsMono Nerd Font via:"
+      echo "INFO: On a new Windows host, install JetBrainsMono Nerd Font and configure Windows Terminal via:"
       echo "      powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"\$(wslpath -w \"\$HOME/.config/yadm/windows-setup.ps1\")\""
     fi
     ;;

@@ -1,6 +1,7 @@
 [user]
     name = Jarred Bettencourt
     email = jarredbettencourt@gmail.com
+    signingkey = ~/.ssh/id_ed25519.pub
 
 [core]
     editor = nvim
@@ -57,6 +58,10 @@
 [commit]
     verbose = true
     template = ~/.gitmessage
+    gpgsign = true
+
+[tag]
+    gpgSign = true
 
 [status]
     showUntrackedFiles = normal
