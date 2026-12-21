@@ -18,9 +18,6 @@ chmod 700 "$HOME/.ssh"
 # Configure the home repository before fetching plugins or installing packages.
 yadm gitconfig core.excludesFile "$HOME/.config/yadm/ignore"
 yadm gitconfig core.hooksPath "$HOME/.config/yadm/hooks"
-if [[ "$IS_WSL" == true ]]; then
-  yadm config local.class wsl
-fi
 cd "$HOME"
 yadm alt
 yadm submodule update --init --recursive --depth 1

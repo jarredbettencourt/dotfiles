@@ -6,7 +6,7 @@ Personal shell, Git, editor and terminal settings managed with [yadm](https://ya
 
 - **macOS (Apple Silicon):** Install Homebrew, then `brew install yadm`. Bootstrap installs the packages and apps in `.config/yadm/Brewfile`.
 - **Linux:** Install Git, yadm and Ansible using your distribution's package manager. The playbook targets Ubuntu/Debian and Fedora. Desktop packages are enabled by default outside WSL.
-- **WSL2:** Follow the Linux instructions inside Ubuntu. Bootstrap selects the WSL class and skips desktop packages. Run `.config/yadm/windows-setup.ps1` from Windows PowerShell to install the terminal font and configure Windows Terminal.
+- **WSL2:** Follow the Linux instructions inside Ubuntu. Bootstrap detects WSL2 and skips desktop packages. Run `.config/yadm/windows-setup.ps1` from Windows PowerShell to install the terminal font and configure Windows Terminal.
 
 ```sh
 yadm clone --no-bootstrap https://github.com/jarredbettencourt/dotfiles.git
