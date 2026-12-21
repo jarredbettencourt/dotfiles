@@ -16,6 +16,7 @@ brew "neovim"
 brew "pinentry-mac"
 brew "ripgrep"
 brew "tmux"
+brew "uv"
 brew "yadm"
 brew "zsh"
 
