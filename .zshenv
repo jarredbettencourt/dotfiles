@@ -10,6 +10,9 @@ export XDG_DATA_HOME="$HOME/.local/share"
 if [[ $OSTYPE == linux* && -z "${XDG_RUNTIME_DIR:-}" && -d "/run/user/$UID" ]]; then
     export XDG_RUNTIME_DIR="/run/user/$UID"
 fi
+if [[ $OSTYPE == linux* && -z "${SSH_AUTH_SOCK:-}" && -S "${XDG_RUNTIME_DIR:-}/openssh_agent" ]]; then
+    export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/openssh_agent"
+fi
 export ZDOTDIR="$XDG_CONFIG_HOME/zsh"
 export EDITOR="nvim"
 export VISUAL="nvim"
