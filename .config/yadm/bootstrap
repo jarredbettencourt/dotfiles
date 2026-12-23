@@ -29,10 +29,11 @@ case "$OS" in
       eval "$(/opt/homebrew/bin/brew shellenv)"
     fi
     if command -v brew >/dev/null 2>&1 && [[ -f "$HOME/.config/yadm/Brewfile" ]]; then
-      echo "==> Installing Homebrew packages from local Brewfile"
+      echo "==> Installing Homebrew packages from Brewfile"
       brew bundle --file="$HOME/.config/yadm/Brewfile"
     else
-      echo "==> Skipping Homebrew packages (needs Homebrew and a local ~/.config/yadm/Brewfile)"
+      echo "Homebrew and ~/.config/yadm/Brewfile are required. Re-run 'yadm bootstrap' after setup." >&2
+      exit 1
     fi
     ;;
   Linux)
