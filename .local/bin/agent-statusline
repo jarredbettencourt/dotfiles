@@ -226,10 +226,9 @@ def quota_segments(data: dict[str, Any]) -> list[str]:
 
 def build_primary_segments(data: dict[str, Any]) -> list[str]:
     segments: list[str] = []
-    if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_TTY"):
-        host = socket.gethostname().split(".")[0]
-        if host:
-            segments.append(style(f"@{host}", DIM))
+    host = socket.gethostname().split(".")[0]
+    if host:
+        segments.append(style(f"@{host}", DIM))
 
     session_name = data.get("session_name") or data.get("conversation_title") or ""
     if session_name:

@@ -17,7 +17,7 @@ input:
   confirmExit: double
 statusLine:
   preset: custom
-  leftSegments: [ pi, vim, model, mode, path, git, pr, subagents, tree ]
+  leftSegments: [ pi, hostname, vim, model, mode, path, git, pr, subagents, tree ]
   rightSegments: [ usage, context_pct, cost ]
   segmentOptions:
     model:
