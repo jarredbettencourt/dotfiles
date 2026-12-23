@@ -29,6 +29,19 @@ brew "yadm"
 brew "yq"
 brew "zsh"
 
+# Development tools
+brew "actionlint"
+brew "cloc"
+brew "cmake"
+brew "coreutils"
+brew "gnu-sed"
+brew "node"
+brew "qemu"
+brew "syft"
+brew "tree-sitter-cli"
+brew "trivy"
+brew "wget"
+
 # GUI apps & fonts
 cask "1password"
 cask "1password-cli"
