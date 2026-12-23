@@ -112,9 +112,9 @@
           user={{ target_user }} home={{ target_home }}
           is_wsl={{ is_wsl }} install_desktop={{ install_desktop }}
 
-    - name: Stop on macOS (use Brewfile instead)
+    - name: Stop on macOS (use yadm bootstrap instead)
       fail:
-        msg: "On macOS, run ~/.config/yadm/bootstrap or: brew bundle --file=~/.config/yadm/Brewfile"
+        msg: "On macOS, run: yadm bootstrap"
       when: ansible_facts['os_family'] == 'Darwin'
 
   tasks:

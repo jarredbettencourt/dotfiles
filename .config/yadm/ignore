@@ -58,6 +58,7 @@ CLAUDE.local.md
 /.claude/settings.json
 /.gitconfig-work
 /.gitconfig.local
+/.config/yadm/Brewfile
 
 # Runtime state of local tools (tracked templates/symlinks negated below)
 /.config/tmux/plugins/*
