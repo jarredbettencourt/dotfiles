@@ -8,7 +8,7 @@
 - Ask before taking destructive, irreversible, or network-exposed actions.
 
 ## Environment
-- Work laptop: MacBook Pro with macOS; default shell is zsh (`~/.config/zsh/`).
+- macOS; default shell is zsh (`~/.config/zsh/`).
 - Home environment: Ubuntu on Windows via WSL2; default shell is zsh (`~/.config/zsh/`).
 - Dotfiles are managed with `yadm` (`~/.local/share/yadm/repo.git`) and bootstrapped via `~/bootstrap.yml`.
 - Prefer modern CLI tools when available: `rg`, `fd`, `fzf`, `delta`.
