@@ -72,6 +72,13 @@ CLAUDE.local.md
 !/.omp/agent/extensions/openrouter-usage.js
 /.claude/*
 !/.claude/CLAUDE.md
+!/.claude/skills
+/.pi/agent/*
+!/.pi/agent/AGENTS.md
+!/.pi/agent/skills
+/.codex/*
+!/.codex/AGENTS.md
+!/.codex/skills
 /.cache/
 
 # Root shell/app history & state
