@@ -82,7 +82,7 @@ Useful flags:
 ### Full Audit Format
 
 1. **Snapshot Summary** — vault path, note/word counts, folder distribution,
-   sync/backup posture, and open vs. completed task counts.
+   sync/safety posture, and open vs. completed task counts.
 2. **Executive Summary** — overall vault health plus the **top 3
    highest-leverage improvements** to reduce friction and increase daily use.
 3. **Findings by Pillar** — grouped under `Safety & Sync`, `Structure & Vision`,

@@ -31,7 +31,7 @@ that adds friction and discourages daily use:
 | Severity | Criteria |
 | --- | --- |
 | **Critical** | Active sync conflict / corruption risk, plaintext secrets/credentials exposed in synced notes, or imminent data-loss risk. |
-| **High** | Missing backup layer, unsafe destructive defaults (`promptDelete: false`), broken sync/encryption settings, or severe task/folder friction blocking daily use. |
+| **High** | Unsafe destructive defaults (`promptDelete: false`), broken sync/encryption settings, or severe task/folder friction blocking daily use. |
 | **Medium** | Rolled-over duplicate tasks, fragmented planning notes, evergreen facts trapped in Daily notes, inconsistent template/tag conventions, or broken internal links. |
 | **Low** | Leftover plugin metadata (`types.json`), minor stub notes, cosmetic naming quirks (`$` prefixes), or optional MOC/index improvements. |
 
@@ -46,9 +46,10 @@ that adds friction and discourages daily use:
 - **Encryption & credentials:** For `obsidian-livesync`, verify `encrypt: true`,
   `acceptUnencryptedContent: false`, `permitEmptyPassphrase: false`, and that
   credentials/passphrase are encrypted at rest (never print credential values).
-- **Backup posture:** Distinguish sync from backup. Check for `.git`,
-  `file-recovery`, sync history (`useHistory`), and whether an independent
-  backup exists.
+- **In-vault recovery nets:** An independent backup is maintained outside the
+  vault, so do **not** flag the absence of `.git` or an in-vault backup tool.
+  Only verify Obsidian's built-in recovery nets (`file-recovery`, LiveSync
+  `useHistory`, and `trashInsteadDelete`).
 - **Safe defaults:** Check `app.json` for `promptDelete: false`, missing/broken
   attachment folder config, or risky plugin settings.
 - **Plugin hygiene:** Check installed vs. enabled community plugins, unused
