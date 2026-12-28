@@ -26,6 +26,7 @@ BLUE = "\x1b[34m"
 MAGENTA = "\x1b[35m"
 CYAN = "\x1b[36m"
 GIT_CACHE_TTL_SECONDS = 2.0
+WEEK_SECONDS = 7 * 24 * 60 * 60
 
 
 def style(text: str, *codes: str) -> str:
@@ -81,9 +82,17 @@ def remaining_pct_color(pct: float) -> str:
     return GREEN
 
 
-def format_reset_countdown(reset_val: Any) -> str:
+def pace_delta_color(delta: int) -> str:
+    if delta < -15:
+        return RED
+    if delta < -5:
+        return YELLOW
+    return GREEN
+
+
+def reset_seconds_left(reset_val: Any) -> float | None:
     if reset_val is None or reset_val == "":
-        return ""
+        return None
     try:
         if isinstance(reset_val, (int, float)):
             reset_ts = float(reset_val)
@@ -96,12 +105,16 @@ def format_reset_countdown(reset_val: Any) -> str:
                 parsed = parsed.replace(tzinfo=timezone.utc)
             reset_ts = parsed.timestamp()
     except (ValueError, TypeError):
-        return ""
+        return None
 
-    seconds = int(reset_ts - time.time())
-    if seconds <= 0:
+    seconds = reset_ts - time.time()
+    return seconds if seconds > 0 else None
+
+
+def format_reset_countdown(seconds_left: float | None) -> str:
+    if seconds_left is None or seconds_left <= 0:
         return ""
-    minutes = (seconds + 59) // 60
+    minutes = (int(seconds_left) + 59) // 60
     hours, minutes = divmod(minutes, 60)
     days, hours = divmod(hours, 24)
     if days > 0:
@@ -109,6 +122,26 @@ def format_reset_countdown(reset_val: Any) -> str:
     if hours > 0:
         return f"{hours}h{minutes:02d}m"
     return f"{minutes}m"
+
+
+def weekly_pace_delta(remaining_pct: float, seconds_left: float | None) -> int | None:
+    if seconds_left is None or seconds_left <= 0:
+        return None
+    time_left_pct = (min(seconds_left, WEEK_SECONDS) / WEEK_SECONDS) * 100.0
+    return round(remaining_pct - time_left_pct)
+
+
+def format_quota_detail(remaining_pct: float, reset_val: Any, is_weekly: bool) -> str:
+    seconds_left = reset_seconds_left(reset_val)
+    countdown = format_reset_countdown(seconds_left)
+    if not countdown:
+        return ""
+    if is_weekly:
+        delta = weekly_pace_delta(remaining_pct, seconds_left)
+        if delta is not None:
+            pace = style(f"{delta:+d}%", pace_delta_color(delta))
+            return f"{style(f'({countdown} ', DIM)}{pace}{style(')', DIM)}"
+    return style(f"({countdown})", DIM)
 
 
 def format_duration(milliseconds: int | float) -> str:
@@ -194,9 +227,7 @@ def quota_segments(data: dict[str, Any]) -> list[str]:
             continue
         remaining = max(0.0, 100.0 - float(used_pct))
         part = style(f"{label}:{remaining:.0f}%", remaining_pct_color(remaining))
-        countdown = format_reset_countdown(bucket.get("resets_at"))
-        if countdown:
-            part += style(f"({countdown})", DIM)
+        part += format_quota_detail(remaining, bucket.get("resets_at"), is_weekly=(key == "seven_day"))
         parts.append(part)
     if parts:
         return [" ".join(parts)]
@@ -217,9 +248,7 @@ def quota_segments(data: dict[str, Any]) -> list[str]:
         family = bucket_id.split("-", 1)[0] if window != bucket_id else ""
         label = f"{family} {window}" if family else window
         part = style(f"{label}:{remaining:.0f}%", remaining_pct_color(remaining))
-        countdown = format_reset_countdown(bucket.get("reset_time"))
-        if countdown:
-            part += style(f"({countdown})", DIM)
+        part += format_quota_detail(remaining, bucket.get("reset_time"), is_weekly=(window == "1w"))
         parts.append(part)
     return [" ".join(parts)] if parts else []
 
