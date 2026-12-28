@@ -79,6 +79,11 @@ CLAUDE.local.md
 /.codex/*
 !/.codex/AGENTS.md
 !/.codex/skills
+# Tool-managed skills written through the shared skills symlinks
+/.config/agents/skills/synced/
+/.config/agents/skills/.trash/
+/.config/agents/skills/.system/
+/.config/agents/skills/.aws-cli-skills.lock
 /.cache/
 
 # Root shell/app history & state
