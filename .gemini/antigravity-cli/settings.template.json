@@ -5,6 +5,7 @@
   "notifications": true,
   "pickerGrouping": "grouped",
   "queuedMessages": "send-immediately",
+  "sharedServer": "attach",
   "statusLine": {
     "type": "command",
     "command": "~/.local/bin/agent-statusline",
