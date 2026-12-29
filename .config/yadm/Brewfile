@@ -2,7 +2,6 @@
 # Usage: brew bundle --file=~/.config/yadm/Brewfile
 
 tap "anomalyco/tap"
-tap "domt4/autoupdate"
 tap "hashicorp/tap"
 
 # Core CLI & dotfiles tooling
