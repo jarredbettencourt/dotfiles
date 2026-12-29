@@ -118,6 +118,17 @@ elif yadm rev-parse --git-dir >/dev/null 2>&1; then
     printf '(none)\n'
   fi
 
+  printf '\n-- ignore rules --\n'
+  # `yadm add <file>` fails for a tracked file whose folder is ignored.
+  blocked=$(cd "$HOME" && printf '%s\n' "$TRACKED_FILES" | sed -n 's|/[^/]*$||p' | sort -u |
+    yadm check-ignore --no-index --stdin 2>/dev/null || true)
+  if [ -n "$blocked" ]; then
+    printf '%s\n' "$blocked"
+    printf '  [WARN: ignored folders hold tracked files; re-open them in ~/.config/yadm/ignore]\n'
+  else
+    printf 'ok: no tracked file sits in an ignored folder\n'
+  fi
+
   printf '\n-- encrypt config --\n'
   found_encrypt=0
   for enc in "$HOME/.config/yadm/encrypt" "$HOME/.yadm/encrypt"; do
@@ -216,6 +227,15 @@ show_signing() {
 if command -v git >/dev/null 2>&1; then
   show_signing 'default' git -C "$HOME" config
   [ "$YADM_OK" -eq 1 ] && show_signing 'yadm repo' yadm gitconfig
+  printf '\n-- public keys (same fingerprint = same key) --\n'
+  for key in "$HOME"/.ssh/*.pub; do
+    [ -r "$key" ] || continue
+    printf '%s  %s\n' "$(ssh-keygen -lf "$key" 2>/dev/null | awk '{print $2}')" "${key##*/}"
+  done | sort
+  if [ "$YADM_OK" -eq 1 ]; then
+    printf '\n-- commit signers (G good, N unsigned, U not in allowed_signers) --\n'
+    yadm log --format='%G? %GK' 2>/dev/null | sort | uniq -c
+  fi
 else
   printf '(git unavailable)\n'
 fi
@@ -352,8 +372,18 @@ for b in "$HOME/.config/yadm"/bootstrap*; do
 done
 [ "$boot_found" -eq 0 ] && printf '(none found/readable)\n'
 
+if [ -r "$HOME/.config/yadm/Brewfile" ] && command -v brew >/dev/null 2>&1; then
+  printf '\n-- Brewfile --\n'
+  HOMEBREW_NO_AUTO_UPDATE=1 brew bundle check --no-upgrade --verbose --file="$HOME/.config/yadm/Brewfile" 2>&1 | head -n 40
+fi
+
 printf '\n-- common tools --\n'
-for tool in yadm git zsh rg fd fdfind fzf delta jq yq ansible-playbook brew mise starship tmux nvim; do
+case "$(uname -s)" in
+  Darwin) os_tools='brew yq' ;;
+  *) os_tools='ansible-playbook' ;;
+esac
+# shellcheck disable=SC2086 # word splitting is intended
+for tool in yadm git zsh rg fd fzf delta jq tmux nvim $os_tools; do
   if path=$(command -v "$tool" 2>/dev/null); then
     printf '  [ok]      %-18s %s\n' "$tool" "$path"
   else

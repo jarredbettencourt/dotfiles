@@ -32,7 +32,9 @@ laptop vs. Ubuntu/WSL2 home environment).
   directories in `PATH`.
 - **Git SSH signing:** Verify `gpg.format`, `commit.gpgsign`, and
   `user.signingkey` are consistent and that the referenced key/file exists on
-  the current machine (never print private key contents).
+  the current machine (never print private key contents). Flag commits whose
+  signer isn't in `~/.config/git/allowed_signers`, and key files that share a
+  fingerprint.
 
 ## 2. Safety (`SAFE-*`)
 
@@ -50,6 +52,9 @@ laptop vs. Ubuntu/WSL2 home environment).
 - **Repository & symlink health:** Review uncommitted local drift, ahead/behind
   divergence, stashes, broken symlinks in `~` / `~/.config`, and orphaned
   `yadm` alternates or stale rendered templates.
+- **Ignore rules:** Check that `~/.config/yadm/ignore` still ignores untracked
+  files by default, and that it re-opens every folder holding tracked files;
+  otherwise `yadm add <file>` fails for them.
 
 ## 3. Performance (`PERF-*`)
 
@@ -59,7 +64,8 @@ laptop vs. Ubuntu/WSL2 home environment).
   - `> 300 ms`: Slow (prioritize profiling with `--zprof`)
 - **Completion init (`compinit`):** Flag repeated or uncached `compinit` calls
   that rebuild `.zcompdump` on every shell start instead of caching with `-C`
-  (e.g., daily refresh).
+  (e.g., daily refresh). Check that a refresh resets the dump's date: `compinit`
+  leaves an unchanged dump's mtime alone.
 - **Eager version managers:** Flag synchronous initialization of heavy tools
   (`nvm`, `pyenv`, `rbenv`, `conda`, `sdkman`, `jenv`) that could be lazy-loaded
   or replaced with faster shims (e.g., `mise`).
@@ -73,10 +79,12 @@ laptop vs. Ubuntu/WSL2 home environment).
 ## 4. Efficiency & Maintainability (`MAINT-*`)
 
 - **Bootstrap ↔ dotfiles drift:** Compare tools/packages declared in
-  `~/bootstrap.yml` against tools actually referenced in zsh, git, and editor
-  configs:
-  - Referenced in dotfiles but missing from `bootstrap.yml` (breaks fresh setup).
-  - Installed by `bootstrap.yml` but unused/unreferenced (dead weight).
+  `~/.config/yadm/Brewfile` (macOS) and `~/bootstrap.yml` (Linux) against tools
+  actually referenced in zsh, git, and editor configs:
+  - Referenced in dotfiles but missing from that OS's list (breaks fresh setup).
+  - Installed but unused/unreferenced (dead weight).
+- **Homebrew trust:** Flag third-party Brewfile packages without
+  `trusted: true`. If their trust is lost, `brew upgrade` skips them silently.
 - **Duplication across files/alternates:** Look for duplicated config blocks
   across `##os.Darwin` / `##os.Linux` or multiple shell files that could be
   shared or parameterized with `##template`.
@@ -89,8 +97,12 @@ laptop vs. Ubuntu/WSL2 home environment).
 ## 5. Portability (`PORT-*`)
 
 Target environments: **macOS (BSD userland)** and **Ubuntu on WSL2 (GNU
-userland)**.
+userland)**. The playbook also supports the Linux releases listed in
+`~/README.md`.
 
+- **Linux releases:** Check that every `~/bootstrap.yml` package still exists on
+  each supported release. If Docker is available, run the playbook in throwaway
+  containers.
 - **BSD vs. GNU flag mismatches:** Flag non-portable invocations such as
   `sed -i ''` vs. `sed -i`, `date -d` vs. `date -v`, `stat -c` vs. `stat -f`,
   `readlink -f` (absent on older macOS), or GNU-only `xargs -r`.

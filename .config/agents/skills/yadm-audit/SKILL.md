@@ -3,8 +3,9 @@ name: yadm-audit
 description: >-
   Audits yadm-managed dotfiles across security, safety, performance, efficiency
   and maintainability, cross-machine portability (macOS and Ubuntu/WSL2), and
-  simplicity, including drift checks against ~/bootstrap.yml. Use when the user
-  asks to audit, review, inspect, or optimize their dotfiles or yadm setup.
+  simplicity, including drift checks against the Brewfile and ~/bootstrap.yml.
+  Use when the user asks to audit, review, inspect, or optimize their dotfiles
+  or yadm setup.
 ---
 
 # yadm Dotfiles Audit
@@ -53,7 +54,7 @@ Useful flags:
 3. **Never read private key contents or decrypted secret values.** Only inspect
    metadata, permissions, filenames, and non-secret config.
 4. Correlate static code review with the collector's runtime probes (`zsh`
-   startup timing, syntax checks, broken symlinks, `bootstrap.yml` tool
+   startup timing, syntax checks, broken symlinks, package and tool
    availability, and git SSH signing state).
 
 ## Step 3: Present the Audit Report
