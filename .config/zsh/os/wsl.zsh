@@ -14,7 +14,7 @@ if [[ ":$PATH:" != *"/Microsoft VS Code/bin:"* ]]; then
   unset _vscode_cache _vscode_dir
 fi
 
-# Browser opener via wslu (install: sudo apt install wslu)
+# Browser opener via wslu, if present (Ubuntu 26.04+ no longer packages it)
 if [[ -z "${BROWSER:-}" && -x /usr/bin/wslview ]]; then
   export BROWSER=/usr/bin/wslview
 fi

@@ -7,22 +7,20 @@ if ! command -v betterleaks >/dev/null 2>&1; then
 fi
 
 while IFS= read -r -d '' path; do
-    # Block accidental force-adds of private keys or .env files
+    # Block keys and credentials by path (new files are force-added, which bypasses the ignore file)
     case "$path" in
-        *.pem|*.key|*.p12|*.pfx|.ssh/id_*|*/.ssh/id_*|.env|.env.*)
-            case "$path" in
-                *.pub|.env.example|.env.template) ;;
-                *)
-                    echo "Refusing to commit sensitive path: $path" >&2
-                    exit 1
-                    ;;
-            esac
+        *.pub|.env.example|*/.env.example|.env.template|*/.env.template) ;;
+        *.pem|*.key|*.p12|*.pfx|.env|*/.env|.env.*|*/.env.*|\
+        .ssh/*|*/.ssh/id_*|.gnupg/*|.aws/*|.kube/*|.docker/*|.1password/*|\
+        .netrc|.npmrc|.pypirc|.git-credentials|.config/git/credentials|.config/gh/*|.config/gcloud/*)
+            echo "Refusing to commit sensitive path: $path" >&2
+            exit 1
             ;;
     esac
 
     # Syntax-check staged Zsh and Bash files
     case "$path" in
-        .zshenv|.config/zsh/.zshenv|.config/zsh/.zshrc|.config/zsh/.zsh_aliases|.config/zsh/*.zsh|.config/zsh/*/*.zsh)
+        .zshenv|.config/zsh/.z*|.config/zsh/*.zsh)
             if command -v zsh >/dev/null 2>&1; then
                 git show ":$path" | zsh -n
             fi

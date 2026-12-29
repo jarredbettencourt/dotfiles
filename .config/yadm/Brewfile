@@ -18,8 +18,8 @@ brew "htop"
 brew "jq"
 brew "lazygit"
 brew "neovim"
-brew "anomalyco/tap/opencode-v2"
-brew "hashicorp/tap/packer"
+brew "anomalyco/tap/opencode-v2", trusted: true
+brew "hashicorp/tap/packer", trusted: true
 brew "pinentry-mac"
 brew "ripgrep"
 brew "shellcheck"

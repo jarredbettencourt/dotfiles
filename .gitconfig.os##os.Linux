@@ -1,7 +1,0 @@
-# Native Linux Git overrides — linked to ~/.gitconfig.os by `yadm alt`
-
-# Optional: if using HTTPS remotes with git-credential-manager on desktop Linux:
-# [credential]
-#     helper = manager
-#     useHttpPath = true
-#     credentialStore = secretservice

@@ -77,7 +77,7 @@ printf 'HOME: %s\n' "${HOME:-unset}"
 for tool in zsh yadm git; do
   if command -v "$tool" >/dev/null 2>&1; then
     if [ "$tool" = "yadm" ]; then
-      ver=$(yadm version 2>/dev/null | head -n 1)
+      ver=$(yadm version 2>/dev/null | grep 'yadm version')
     else
       ver=$("$tool" --version 2>/dev/null | head -n 1)
     fi
@@ -100,6 +100,12 @@ elif yadm rev-parse --git-dir >/dev/null 2>&1; then
   yadm status --short --branch 2>/dev/null || printf '(status failed)\n'
   stash_count=$(yadm stash list 2>/dev/null | wc -l | awk '{print $1}')
   printf 'stash_count: %s\n' "${stash_count:-0}"
+  printf '\n-- object store --\n'
+  yadm count-objects -vH 2>/dev/null | grep -E '^(count|size|size-pack|size-garbage):'
+  loose_kib=$(yadm count-objects -v 2>/dev/null | awk '$1 == "size:" {print $2}')
+  if [ "${loose_kib:-0}" -gt 102400 ]; then
+    printf '  [WARN: over 100 MiB of loose objects; look for an accidental bulk yadm add]\n'
+  fi
   printf '\n-- yadm config --list --\n'
   yadm config --list 2>/dev/null || printf '(config unavailable)\n'
 
@@ -182,9 +188,12 @@ else
 fi
 
 printf '\n-- git SSH signing config --\n'
-if command -v git >/dev/null 2>&1; then
+# Prints effective values: "$@" is a config reader that applies includes and repo overrides.
+show_signing() {
+  printf '[%s]\n' "$1"
+  shift
   for cfg in gpg.format commit.gpgsign user.signingkey; do
-    val=$(git config --global --get "$cfg" 2>/dev/null || true)
+    val=$("$@" --get "$cfg" 2>/dev/null || true)
     printf '%s: %s\n' "$cfg" "${val:-unset}"
     if [ "$cfg" = "user.signingkey" ] && [ -n "$val" ]; then
       # Expand leading ~ safely without eval.
@@ -203,6 +212,10 @@ if command -v git >/dev/null 2>&1; then
       esac
     fi
   done
+}
+if command -v git >/dev/null 2>&1; then
+  show_signing 'default' git -C "$HOME" config
+  [ "$YADM_OK" -eq 1 ] && show_signing 'yadm repo' yadm gitconfig
 else
   printf '(git unavailable)\n'
 fi
@@ -236,25 +249,26 @@ if [ "$YADM_OK" -eq 1 ] && [ -n "$TRACKED_FILES" ]; then
   while IFS= read -r rel; do
     [ -n "$rel" ] || continue
     full="$HOME/$rel"
-    [ -r "$full" ] || continue
-    case "$rel" in
-      .zshrc|.zshenv|.zprofile|.zlogin|.zlogout|*.zsh)
-        if command -v zsh >/dev/null 2>&1; then
-          syntax_checked=$((syntax_checked + 1))
-          if ! zsh -n "$full" 2>&1; then
-            printf '  [FAIL zsh -n] %s\n' "$rel"
-            syntax_errors=$((syntax_errors + 1))
-          fi
-        fi
-        ;;
-      *.sh)
-        syntax_checked=$((syntax_checked + 1))
-        if ! sh -n "$full" 2>&1; then
-          printf '  [FAIL sh -n] %s\n' "$rel"
-          syntax_errors=$((syntax_errors + 1))
-        fi
+    [ -f "$full" ] && [ -r "$full" ] || continue
+    case "${rel##*/}" in
+      .zshrc|.zshenv|.zprofile|.zlogin|.zlogout|.zsh_aliases|*.zsh) checker='zsh' ;;
+      .bashrc|.bash_profile|.bash_aliases) checker='bash' ;;
+      *)
+        # Other scripts (yadm bootstrap, git hooks, *.sh) are identified by shebang.
+        case "$(head -n 1 "$full" 2>/dev/null)" in
+          '#!'*zsh*) checker='zsh' ;;
+          '#!'*bash*) checker='bash' ;;
+          '#!'*sh*) checker='sh' ;;
+          *) continue ;;
+        esac
         ;;
     esac
+    command -v "$checker" >/dev/null 2>&1 || continue
+    syntax_checked=$((syntax_checked + 1))
+    if ! "$checker" -n "$full" 2>&1; then
+      printf '  [FAIL %s -n] %s\n' "$checker" "$rel"
+      syntax_errors=$((syntax_errors + 1))
+    fi
   done < "$tmp_list"
   rm -f "$tmp_list"
   printf 'checked: %s, errors: %s\n' "$syntax_checked" "$syntax_errors"

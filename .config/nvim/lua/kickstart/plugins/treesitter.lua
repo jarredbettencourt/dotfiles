@@ -6,11 +6,18 @@ return {
     lazy = false,
     build = ':TSUpdate',
     branch = 'main',
+    -- The locked revision needs Neovim 0.12+; older versions keep regex highlighting
+    cond = function()
+      return vim.fn.has 'nvim-0.12' == 1
+    end,
     -- [[ Configure Treesitter ]] See `:help nvim-treesitter-intro`
     config = function()
+      -- parsers are compiled with the tree-sitter CLI; without it, use whatever is already installed
+      local can_install = vim.fn.executable 'tree-sitter' == 1
+
       -- ensure basic parser are installed
       local parsers = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' }
-      require('nvim-treesitter').install(parsers)
+      if can_install then require('nvim-treesitter').install(parsers) end
 
       ---@param buf integer
       ---@param language string
@@ -46,7 +53,7 @@ return {
           if vim.tbl_contains(installed_parsers, language) then
             -- enable the parser if it is installed
             treesitter_try_attach(buf, language)
-          elseif vim.tbl_contains(available_parsers, language) then
+          elseif can_install and vim.tbl_contains(available_parsers, language) then
             -- if a parser is available in `nvim-treesitter` auto install it, and enable it after the installation is done
             require('nvim-treesitter').install(language):await(function() treesitter_try_attach(buf, language) end)
           else

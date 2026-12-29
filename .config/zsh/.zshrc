@@ -46,6 +46,7 @@ _zcompdump="${ZDOTDIR:-$HOME}/.zcompdump"
 typeset -a _zcompdump_stale=( "$_zcompdump"(N.mh+24) )
 if [[ ! -f "$_zcompdump" ]] || (( $#_zcompdump_stale )); then
   compinit -d "$_zcompdump"
+  touch "$_zcompdump" # compinit leaves an unchanged dump's mtime alone
 else
   compinit -C -d "$_zcompdump"
 fi

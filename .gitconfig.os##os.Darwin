@@ -1,7 +1,0 @@
-# macOS (Apple Silicon) Git overrides — linked to ~/.gitconfig.os by `yadm alt`
-[credential]
-    helper = osxkeychain
-
-# Uncomment if using Homebrew GPG and it isn't first on PATH:
-# [gpg]
-#     program = /opt/homebrew/bin/gpg

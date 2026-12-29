@@ -6,15 +6,30 @@
   gather_facts: true
 
   vars:
-    target_user: "{{ lookup('env', 'SUDO_USER') | default(ansible_facts['user_id'], true) }}"
-    target_home: "{{ ansible_facts['user_dir'] if (lookup('env', 'SUDO_USER') == '') else ('/home/' + lookup('env', 'SUDO_USER')) }}"
-    install_desktop: "{{ not is_wsl }}"
+    target_user: "{{ ansible_facts['user_id'] }}"
+    target_home: "{{ ansible_facts['user_dir'] }}"
+    minimum_release:
+      Ubuntu: "26.04"
+      Debian: "13"
 
     betterleaks_version: "2.0.3"
     betterleaks_arch: "{{ {'x86_64': 'x64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}"
     betterleaks_sha256:
       x64: "08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac"
       arm64: "8790663ed57553f56aa8b750773c745fc900a5bf88055a224317fea37f096927"
+
+    # The nvim-treesitter revision in lazy-lock.json needs Neovim 0.12+ and tree-sitter 0.26.1+;
+    # Ubuntu 26.04 packages 0.11.6 and 0.25.9.
+    neovim_version: "0.13.0"
+    neovim_arch: "{{ {'x86_64': 'x86_64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}"
+    neovim_sha256:
+      x86_64: "c5729f72f4e1928b5a986237f6b9e0751471724734389c3d6110dab857a805a0"
+      arm64: "2b7008f7f7dbf794b5d9e9a21422d629b4e46df98954b67eca1e0700c21f98b8"
+    tree_sitter_version: "0.27.3"
+    tree_sitter_arch: "{{ {'x86_64': 'x64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}"
+    tree_sitter_sha256:
+      x64: "89ec9033f64b5880b46a15b3cc00c4683ac08f649315b79c88c43a3c65a374d2"
+      arm64: "9dae6d93f89b8b436dc117e87b5cc45fbbb425b2188c24b0e70df369eebecc3b"
 
     common_cli_fedora:
       - curl
@@ -28,26 +43,12 @@
       - htop
       - jq
       - make
-      - neovim
       - ripgrep
       - tmux
       - unzip
       - vim
       - wget
       - zsh
-
-    desktop_gui_fedora:
-      - bleachbit
-      - discord
-      - firefox
-      - flatpak
-      - gimp
-      - gnome-tweaks
-      - kitty
-      - nmap
-      - vlc
-      - wireshark
-      - wl-clipboard
 
     common_cli_ubuntu:
       - build-essential
@@ -61,7 +62,6 @@
       - htop
       - jq
       - locales
-      - neovim
       - ripgrep
       - tmux
       - unzip
@@ -69,36 +69,7 @@
       - wget
       - zsh
 
-    wsl_cli_ubuntu:
-      - wslu
-
-    desktop_gui_ubuntu:
-      - bleachbit
-      - cheese
-      - firefox
-      - flatpak
-      - gimp
-      - gnome-logs
-      - gnome-tweaks
-      - kitty
-      - nmap
-      - notepadqq
-      - synaptic
-      - vlc
-      - wireshark
-      - wl-clipboard
-      # Note: ubuntu-restricted-extras omitted from unattended list due to interactive EULA prompt.
-
-  handlers:
-    - name: Refresh font cache
-      command: fc-cache -f
-      changed_when: false
-
   pre_tasks:
-    - name: Require platform selection from yadm bootstrap
-      assert:
-        that: is_wsl is defined
-        fail_msg: "Run yadm bootstrap to select the platform."
     - name: Require an unprivileged invoking user
       assert:
         that: ansible_facts['user_id'] != 'root'
@@ -110,24 +81,22 @@
         msg: >-
           OS={{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
           user={{ target_user }} home={{ target_home }}
-          is_wsl={{ is_wsl }} install_desktop={{ install_desktop }}
 
     - name: Stop on macOS (use Brewfile instead)
       fail:
         msg: "On macOS, run ~/.config/yadm/bootstrap or: brew bundle --file=~/.config/yadm/Brewfile"
       when: ansible_facts['os_family'] == 'Darwin'
 
+    - name: Require a supported Ubuntu or Debian release
+      assert:
+        that: ansible_facts['distribution_version'] is version(minimum_release[ansible_facts['distribution']], '>=')
+        fail_msg: "{{ ansible_facts['distribution'] }} {{ minimum_release[ansible_facts['distribution']] }} or newer is required. Upgrade and rerun bootstrap."
+      when:
+        - ansible_facts['distribution'] in minimum_release
+        - ansible_facts['distribution_version'] is match('[0-9]') # Debian testing reports a codename
+
   tasks:
     # ---- Fedora ----
-    - name: Fedora - add RPM Fusion nonfree repo (desktop only)
-      become: true
-      dnf:
-        name: "https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
-        state: present
-      when:
-        - ansible_facts['distribution'] == 'Fedora'
-        - install_desktop | bool
-
     - name: Fedora - full package upgrade (opt-in via --tags upgrade)
       become: true
       dnf:
@@ -143,28 +112,7 @@
         state: present
       when: ansible_facts['distribution'] == 'Fedora'
 
-    - name: Fedora - install desktop GUI packages
-      become: true
-      dnf:
-        name: "{{ desktop_gui_fedora }}"
-        state: present
-      when:
-        - ansible_facts['distribution'] == 'Fedora'
-        - install_desktop | bool
-
     # ---- Ubuntu / Debian ----
-    - name: Ubuntu - add legacy PPAs only on releases older than 26.04
-      become: true
-      apt_repository:
-        repo: "{{ item }}"
-        state: present
-      loop:
-        - ppa:zhangsongcui3371/fastfetch
-        - ppa:neovim-ppa/stable
-      when:
-        - ansible_facts['distribution'] == 'Ubuntu'
-        - ansible_facts['distribution_version'] is version('26.04', '<')
-
     - name: Ubuntu/Debian - full dist-upgrade (opt-in via --tags upgrade)
       become: true
       apt:
@@ -176,22 +124,11 @@
     - name: Ubuntu/Debian - install CLI packages
       become: true
       apt:
-        name: "{{ common_cli_ubuntu + (wsl_cli_ubuntu if (is_wsl | bool and ansible_facts['distribution'] == 'Ubuntu' and ansible_facts['distribution_version'] is version('26.04', '<')) else []) }}"
+        name: "{{ common_cli_ubuntu }}"
         state: present
         update_cache: true
         cache_valid_time: 3600
       when: ansible_facts['os_family'] == 'Debian'
-
-    - name: Ubuntu/Debian - install desktop GUI packages
-      become: true
-      apt:
-        name: "{{ desktop_gui_ubuntu }}"
-        state: present
-      environment:
-        DEBIAN_FRONTEND: noninteractive
-      when:
-        - ansible_facts['os_family'] == 'Debian'
-        - install_desktop | bool
 
     - name: Check system Betterleaks version
       command: /usr/local/bin/betterleaks --version
@@ -237,6 +174,80 @@
             state: absent
           when: scanner_tmp.path is defined
 
+    - name: Check pinned Neovim and tree-sitter versions
+      command: "{{ item }} --version"
+      loop: [/usr/local/bin/nvim, /usr/local/bin/tree-sitter]
+      register: editor_tools
+      changed_when: false
+      failed_when: false
+
+    - name: Install Neovim and tree-sitter CLI for Linux and WSL2
+      when: >-
+        ('NVIM v' ~ neovim_version) not in (editor_tools.results[0].stdout | default('')).splitlines()
+        or tree_sitter_version not in (editor_tools.results[1].stdout | default('')).split()
+      become: true
+      block:
+        - name: Create private editor download directory
+          tempfile:
+            state: directory
+          register: editor_tmp
+
+        - name: Download verified Neovim and tree-sitter releases
+          get_url:
+            url: "https://github.com/{{ item.path }}"
+            checksum: "sha256:{{ item.sha256 }}"
+            dest: "{{ editor_tmp.path }}/{{ item.file }}"
+            mode: "0600"
+          loop:
+            - file: nvim.tar.gz
+              path: "neovim/neovim/releases/download/v{{ neovim_version }}/nvim-linux-{{ neovim_arch }}.tar.gz"
+              sha256: "{{ neovim_sha256[neovim_arch] }}"
+            - file: tree-sitter.zip
+              path: "tree-sitter/tree-sitter/releases/download/v{{ tree_sitter_version }}/tree-sitter-cli-linux-{{ tree_sitter_arch }}.zip"
+              sha256: "{{ tree_sitter_sha256[tree_sitter_arch] }}"
+
+        - name: Create versioned Neovim directory
+          file:
+            path: "/opt/nvim-{{ neovim_version }}"
+            state: directory
+            mode: "0755"
+
+        - name: Extract Neovim
+          unarchive:
+            src: "{{ editor_tmp.path }}/nvim.tar.gz"
+            dest: "/opt/nvim-{{ neovim_version }}"
+            extra_opts: [--strip-components=1]
+            owner: root
+            group: root
+            remote_src: true
+
+        - name: Link Neovim onto PATH
+          file:
+            src: "/opt/nvim-{{ neovim_version }}/bin/nvim"
+            dest: /usr/local/bin/nvim
+            state: link
+
+        - name: Extract tree-sitter CLI
+          unarchive:
+            src: "{{ editor_tmp.path }}/tree-sitter.zip"
+            dest: "{{ editor_tmp.path }}"
+            remote_src: true
+
+        - name: Install tree-sitter CLI on PATH
+          copy:
+            src: "{{ editor_tmp.path }}/tree-sitter"
+            dest: /usr/local/bin/tree-sitter
+            remote_src: true
+            owner: root
+            group: root
+            mode: "0755"
+      always:
+        - name: Remove editor download directory
+          file:
+            path: "{{ editor_tmp.path }}"
+            state: absent
+          when: editor_tmp.path is defined
+
     - name: Check installed fzf version
       command: fzf --version
       register: fzf_version
@@ -269,66 +280,6 @@
       changed_when: "'Generating locales' in locale_gen_result.stdout"
       when: ansible_facts['os_family'] == 'Debian'
 
-    # ---- Desktop-only Flatpak & Nerd Fonts ----
-    - name: Add Flathub remote if missing (desktop only)
-      become: true
-      command: flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-      changed_when: false
-      when: install_desktop | bool
-
-    - name: Install Spotify via Flatpak (desktop only)
-      become: true
-      community.general.flatpak:
-        name: com.spotify.Client
-        state: present
-        remote: flathub
-      when: install_desktop | bool
-
-    - name: Check if JetBrains Mono Nerd Font is installed
-      stat:
-        path: "{{ target_home }}/.local/share/fonts/JetBrainsMonoNerdFont-Regular.ttf"
-      register: jb_font
-      when: install_desktop | bool
-
-    - name: Create user fonts directory (desktop only)
-      file:
-        path: "{{ target_home }}/.local/share/fonts"
-        state: directory
-        mode: "0755"
-      when:
-        - install_desktop | bool
-        - not jb_font.stat.exists
-
-    - name: Install JetBrains Mono Nerd Font
-      when:
-        - install_desktop | bool
-        - not jb_font.stat.exists
-      block:
-        - name: Create private download directory
-          tempfile:
-            state: directory
-          register: font_tmp
-
-        - name: Download verified font archive
-          get_url:
-            url: https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/JetBrainsMono.tar.xz
-            checksum: sha256:04d5e8f903693f9dd13e16f867e994834e681eb3c72c0d337a770dcda09010cf
-            dest: "{{ font_tmp.path }}/font.tar.xz"
-            mode: "0600"
-
-        - name: Extract font
-          unarchive:
-            src: "{{ font_tmp.path }}/font.tar.xz"
-            dest: "{{ target_home }}/.local/share/fonts"
-            remote_src: true
-          notify: Refresh font cache
-      always:
-        - name: Remove private download directory
-          file:
-            path: "{{ font_tmp.path }}"
-            state: absent
-          when: font_tmp.path is defined
-
     # ---- User shell & permissions ----
     - name: Set default login shell to zsh for target user
       become: true
@@ -339,7 +290,7 @@
     - name: Show summary and manual follow-up steps
       debug:
         msg: |
-          Bootstrap completed for {{ target_user }} ({{ 'WSL2' if is_wsl else 'Linux' }}).
+          Bootstrap completed for {{ target_user }}.
 
           Manual tasks:
           - Open nvim once to install plugins

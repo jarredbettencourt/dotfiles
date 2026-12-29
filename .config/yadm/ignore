@@ -1,11 +1,29 @@
 # yadm-only ignore rules (scoped to ~/.local/share/yadm/repo.git via core.excludesFile)
 # Keeps home-directory runtime/state rules out of ~/.gitignore_global so normal Git repos stay unaffected.
 
+# Default-deny: new files need `yadm add -f`, so a broad add can't sweep up $HOME.
+# Folders holding tracked files are re-opened; otherwise `yadm add <tracked file>` exits 1.
+/*
+!/.claude/
+!/.codex/
+!/.config/
+!/.gemini/
+!/.local/
+!/.omp/
+!/.pi/
+!/.vim/
+!/Library/
+# Inside them, ignore files but keep directories visible
+/.*/**
+!/.*/**/
+/.local/share/
+/Library/*
+!/Library/LaunchAgents/
+/Library/LaunchAgents/*
+
 # Secrets & local environment files
 .env
 .env.*
-!.env.example
-!.env.template
 *.pem
 *.key
 /.ssh/
@@ -24,7 +42,6 @@
 /.netrc
 /.npmrc
 /.git-credentials
-/.gitconfig.os
 /.config/git/personal-ssh-agent
 *.p12
 *.pfx
