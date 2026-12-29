@@ -254,7 +254,7 @@ def quota_segments(data: dict[str, Any]) -> list[str]:
 
 
 def build_primary_segments(data: dict[str, Any]) -> list[str]:
-    segments: list[str] = []
+    segments: list[str] = [style(datetime.now().strftime("%H:%M"), DIM)]
     host = socket.gethostname().split(".")[0]
     if host:
         segments.append(style(f"@{host}", DIM))
