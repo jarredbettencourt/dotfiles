@@ -68,3 +68,60 @@ foreach ($wtSettings in $wtCandidates) {
     $json | ConvertTo-Json -Depth 32 | Set-Content -Path $wtSettings -Encoding UTF8
     Write-Host "[OK] Updated Windows Terminal font -> JetBrainsMono Nerd Font ($wtSettings)" -ForegroundColor Green
 }
+
+# Configure WSL2 mirrored networking in %USERPROFILE%\.wslconfig
+$wslConfigPath = Join-Path $env:USERPROFILE ".wslconfig"
+$utf8NoBom = New-Object System.Text.UTF8Encoding $false
+
+if (-not (Test-Path $wslConfigPath)) {
+    [System.IO.File]::WriteAllText($wslConfigPath, "[wsl2]`r`nnetworkingMode=mirrored`r`n", $utf8NoBom)
+    Write-Host "[OK] Created $wslConfigPath with networkingMode=mirrored (run 'wsl --shutdown' to apply)" -ForegroundColor Green
+} else {
+    $lines = [System.Collections.Generic.List[string]]::new()
+    foreach ($line in @(Get-Content -Path $wslConfigPath -Encoding UTF8)) {
+        if ($null -ne $line) { $lines.Add([string]$line) }
+    }
+
+    $inWsl2 = $false
+    $wsl2HeaderIndex = -1
+    $keyIndex = -1
+    $alreadySet = $false
+
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        $trimmed = $lines[$i].Trim()
+        if ($trimmed -match '^\[(.+)\]$') {
+            $inWsl2 = ($Matches[1].Trim().ToLowerInvariant() -eq "wsl2")
+            if ($inWsl2 -and $wsl2HeaderIndex -eq -1) {
+                $wsl2HeaderIndex = $i
+            }
+            continue
+        }
+        if ($inWsl2 -and $trimmed -match '^(?i)networkingMode\s*=\s*(.*)$') {
+            $keyIndex = $i
+            if ($Matches[1].Trim().ToLowerInvariant() -eq "mirrored") {
+                $alreadySet = $true
+            }
+            break
+        }
+    }
+
+    if ($alreadySet) {
+        Write-Host "[OK] WSL2 networkingMode=mirrored already set ($wslConfigPath)" -ForegroundColor Green
+    } else {
+        Copy-Item -Path $wslConfigPath -Destination "$wslConfigPath.$([guid]::NewGuid()).bak"
+        if ($keyIndex -ge 0) {
+            $lines[$keyIndex] = "networkingMode=mirrored"
+        } elseif ($wsl2HeaderIndex -ge 0) {
+            $lines.Insert($wsl2HeaderIndex + 1, "networkingMode=mirrored")
+        } else {
+            if ($lines.Count -gt 0 -and $lines[$lines.Count - 1].Trim() -ne "") {
+                $lines.Add("")
+            }
+            $lines.Add("[wsl2]")
+            $lines.Add("networkingMode=mirrored")
+        }
+        $updated = ($lines -join "`r`n") + "`r`n"
+        [System.IO.File]::WriteAllText($wslConfigPath, $updated, $utf8NoBom)
+        Write-Host "[OK] Updated $wslConfigPath -> networkingMode=mirrored (run 'wsl --shutdown' to apply)" -ForegroundColor Green
+    }
+}
