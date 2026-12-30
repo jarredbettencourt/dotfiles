@@ -12,14 +12,10 @@
 !/.omp/
 !/.pi/
 !/.vim/
-!/Library/
 # Inside them, ignore files but keep directories visible
 /.*/**
 !/.*/**/
 /.local/share/
-/Library/*
-!/Library/LaunchAgents/
-/Library/LaunchAgents/*
 
 # Secrets & local environment files
 .env

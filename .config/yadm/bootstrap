@@ -34,12 +34,6 @@ case "$OS" in
       echo "Homebrew and ~/.config/yadm/Brewfile are required. Re-run 'yadm bootstrap' after setup." >&2
       exit 1
     fi
-
-    echo "==> Scheduling daily updates"
-    daily_update="$HOME/Library/LaunchAgents/local.daily-update.plist"
-    launchctl bootout "gui/$(id -u)/local.daily-update" 2>/dev/null || true
-    launchctl bootstrap "gui/$(id -u)" "$daily_update" ||
-      echo "Could not schedule daily updates. Log in to the desktop and re-run 'yadm bootstrap'." >&2
     ;;
   Linux)
     if ! command -v ansible-playbook >/dev/null 2>&1; then
