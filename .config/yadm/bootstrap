@@ -29,6 +29,8 @@ case "$OS" in
     fi
     if command -v brew >/dev/null 2>&1 && [[ -f "$HOME/.config/yadm/Brewfile" ]]; then
       echo "==> Installing Homebrew packages from Brewfile"
+      # Save Homebrew's trusted packages where later shells look for them
+      export XDG_CONFIG_HOME="$HOME/.config"
       brew bundle --no-upgrade --file="$HOME/.config/yadm/Brewfile"
     else
       echo "Homebrew and ~/.config/yadm/Brewfile are required. Re-run 'yadm bootstrap' after setup." >&2

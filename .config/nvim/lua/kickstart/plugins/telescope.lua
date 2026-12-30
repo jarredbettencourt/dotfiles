@@ -23,7 +23,6 @@ return {
         -- installed and loaded.
         cond = function()
           return vim.fn.executable 'make' == 1
-        --     i = { ['<c-enter>'] = 'to_fuzzy_refine' },
         end,
       },
       { 'nvim-telescope/telescope-ui-select.nvim' },

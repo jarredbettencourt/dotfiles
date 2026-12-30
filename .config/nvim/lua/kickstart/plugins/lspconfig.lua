@@ -225,6 +225,7 @@ return {
       local ensure_installed = { 'lua_ls', 'stylua' }
       if vim.fn.executable 'npm' == 1 then
         table.insert(ensure_installed, 'pyright')
+        table.insert(ensure_installed, 'markdownlint')
       end
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 

@@ -273,12 +273,19 @@
         force: false
       when: ansible_facts['os_family'] == 'Debian'
 
-    - name: Ubuntu/Debian - generate en_US.UTF-8 locale if missing
+    - name: Ubuntu/Debian - enable en_US.UTF-8 locale
       become: true
-      command: locale-gen en_US.UTF-8
-      register: locale_gen_result
-      changed_when: "'Generating locales' in locale_gen_result.stdout"
+      lineinfile:
+        path: /etc/locale.gen
+        regexp: '^#?\s*en_US\.UTF-8 UTF-8'
+        line: en_US.UTF-8 UTF-8
+      register: locale_enabled
       when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Ubuntu/Debian - generate locales
+      become: true
+      command: locale-gen
+      when: locale_enabled is changed
 
     # ---- User shell & permissions ----
     - name: Set default login shell to zsh for target user

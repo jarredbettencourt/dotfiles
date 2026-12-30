@@ -12,7 +12,7 @@
     pager = delta
 
 [apply]
-    whitespace = fix      # Fix whitespace errors when applying patches
+    whitespace = warn     # Warn about whitespace errors without changing the patch
 
 [init]
     defaultBranch = main
