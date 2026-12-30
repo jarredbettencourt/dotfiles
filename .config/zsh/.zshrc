@@ -5,7 +5,6 @@ fi
 
 # OS-specific settings
 case "$OSTYPE" in
-  darwin*) [[ -r "$ZDOTDIR/os/darwin.zsh" ]] && source "$ZDOTDIR/os/darwin.zsh" ;;
   linux*)
     [[ -r "$ZDOTDIR/os/linux.zsh" ]] && source "$ZDOTDIR/os/linux.zsh"
     if [[ -n ${WSL_INTEROP:-} || -r /proc/sys/fs/binfmt_misc/WSLInterop ]]; then

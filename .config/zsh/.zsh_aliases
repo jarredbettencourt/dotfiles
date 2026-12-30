@@ -11,8 +11,6 @@ else
 fi
 alias grep='grep --color=auto'
 
-# Removed unverified curl|sh kittyupdate alias; update Kitty via OS package manager (brew/dnf/apt)
-
 alias gs='git status'
 alias ga='git add'
 alias gp='git push'
