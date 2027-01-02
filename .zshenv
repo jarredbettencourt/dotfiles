@@ -30,3 +30,7 @@ typeset -a _prepend_path=()
 [[ -d "$HOME/.cargo/bin" ]] && _prepend_path+=("$HOME/.cargo/bin")
 path=($_prepend_path $path)
 unset _prepend_path
+
+# Machine-local untracked secrets/env (sourced here so non-interactive
+# shells such as herdr-spawned panes get them too)
+[[ -r "$ZDOTDIR/local.zsh" ]] && source "$ZDOTDIR/local.zsh"
